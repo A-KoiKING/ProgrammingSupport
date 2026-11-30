@@ -11,7 +11,7 @@ interface WordDefinition {
     header?: string;
 }
 
-type DisplayMode = 'variable' | 'function' | 'comment' | 'empty';
+type DisplayMode = 'variable' | 'function' | 'control' | 'comment' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
     const provider = new ProgrammingSupportViewProvider(context.extensionUri);
@@ -50,6 +50,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _view?: vscode.WebviewView;
     private _variableDefinitions: Record<string, WordDefinition> = {};
     private _functionDefinitions: Record<string, WordDefinition> = {};
+    private _controlDefinitions: Record<string, WordDefinition> = {};
     private _updateRequestId = 0;
 
     // 型キーワード自体を選択したときに、そのままキーとして扱う基本型の一覧
@@ -76,6 +77,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _loadDefinitions(): void {
         this._variableDefinitions = this._loadJsonDefinitions('c_variable.json');
         this._functionDefinitions = this._loadJsonDefinitions('c_functions.json');
+        this._controlDefinitions = this._loadJsonDefinitions('c_control.json');
     }
 
     private _loadJsonDefinitions(fileName: string): Record<string, WordDefinition> {
@@ -162,6 +164,11 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 mode = 'variable';
                 typeInfo = this._resolveTypeKeywordAtPosition(lineText, position, word);
                 definition = this._lookupDefinition(word, typeInfo);
+            } else if (Object.hasOwn(this._controlDefinitions, word)) {
+                mode = 'control';
+                const controlDef = this._controlDefinitions[word];
+                typeInfo = controlDef.category ?? '制御構文';
+                definition = controlDef;
             } else {
                 const hoverData = await vscode.commands.executeCommand<vscode.Hover[]>(
                     'vscode.executeHoverProvider',
@@ -211,6 +218,16 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                     definition = this._lookupDefinition(word, typeInfo);
                 }
             }
+        } else if (this._isTernaryOperatorAtPosition(lineText, position)) {
+            const ternaryDef = Object.hasOwn(this._controlDefinitions, '?:')
+                ? this._controlDefinitions['?:']
+                : undefined;
+            if (ternaryDef) {
+                mode = 'control';
+                word = '?:';
+                typeInfo = ternaryDef.category ?? '条件分岐（演算子）';
+                definition = ternaryDef;
+            }
         }
 
         console.log('[ProgrammingSupport] mode:', mode, 'cursor word:', JSON.stringify(word));
@@ -232,6 +249,25 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             definition,
             errorHint
         });
+    }
+
+    private _isTernaryOperatorAtPosition(lineText: string, position: vscode.Position): boolean {
+        const col = position.character;
+        const candidates = [col, col - 1];
+
+        for (const idx of candidates) {
+            if (idx < 0 || idx >= lineText.length) {
+                continue;
+            }
+            const ch = lineText[idx];
+            if (ch === '?') {
+                return true;
+            }
+            if (ch === ':' && lineText.slice(0, idx).includes('?')) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private _checkMissingSemicolon(document: vscode.TextDocument, position: vscode.Position): string | null {

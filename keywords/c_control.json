@@ -1,0 +1,93 @@
+{
+    "if": {
+        "description": "条件式が真（0以外）の場合にのみブロック内の処理を実行する条件分岐構文",
+        "example": "if (score >= 60) {\n    printf(\"合格です\\n\");\n}",
+        "notes": "条件式には比較演算子（==, !=, <, > など）や論理演算子（&&, ||, !）を使用します。複数条件を繋げる場合は else if を使います。",
+        "warning": "等しいかどうかの比較は =（代入）ではなく == を使います。if (x = 5) と書くと代入になり意図しない動作になります。",
+        "category": "条件分岐（選択文）"
+    },
+    "else": {
+        "description": "直前の if（または else if）の条件が偽（0）だった場合に実行される分岐構文",
+        "example": "if (score >= 60) {\n    printf(\"合格\\n\");\n} else {\n    printf(\"不合格\\n\");\n}",
+        "notes": "さらに別の条件を追加したい場合は else if (条件) { ... } の形でいくつでも繋げることができます。",
+        "warning": "else の直後に条件式（else (x < 0) など）は書けません。条件を付けたい場合は必ず else if にしてください。",
+        "category": "条件分岐（選択文）"
+    },
+    "switch": {
+        "description": "整数値（または文字）の値に応じて処理を多岐分岐させる構文",
+        "example": "switch (rank) {\n    case 1:\n        printf(\"金賞\\n\");\n        break;\n    default:\n        printf(\"参加賞\\n\");\n        break;\n}",
+        "notes": "特定の値と一致するかどうかを何通りも判定したい場合、if / else if を並べるより読みやすくなります。",
+        "warning": "判定対象にできるのは整数型（int, char, enum など）のみです。float / double や文字列（char[]）は使えません。各 case の末尾に break を書き忘れると次の case も実行（フォールスルー）されます。",
+        "category": "条件分岐（選択文）"
+    },
+    "case": {
+        "description": "switch 文の中で、一致する値の分岐先を指定するラベル",
+        "example": "switch (cmd) {\n    case 'a':\n        addItem();\n        break;\n    case 'q':\n        quit();\n        break;\n}",
+        "notes": "case の後ろには定数（リテラルや enum 定数など）とコロン（:）を記述します。複数の case を並べて同じ処理にまとめることもできます。",
+        "warning": "case には変数や範囲指定（例: case x > 5:）は使えません。また、文末はセミコロン（;）ではなくコロン（:）です。",
+        "category": "条件分岐（選択文）"
+    },
+    "default": {
+        "description": "switch 文の中で、どの case の値にも一致しなかった場合に実行されるラベル",
+        "example": "switch (menu) {\n    case 1:\n        start();\n        break;\n    default:\n        printf(\"無効な選択です\\n\");\n        break;\n}",
+        "notes": "if / else 文における最後の else に相当します。想定外の値が来たときのエラー処理などに使います。",
+        "warning": "default の中にも break; を書いておくと、後から下に case を追加した際のバグを防げます。",
+        "category": "条件分岐（選択文）"
+    },
+    "?:": {
+        "description": "条件に応じて2つの値のどちらか一方を返す三項演算子（条件演算子）",
+        "example": "int max = (a > b) ? a : b;",
+        "notes": "「条件式 ? 真のときの値 : 偽のときの値」の形式で書きます。簡単な条件による値の切り替えを1行で書けます。",
+        "warning": "文ではなく演算子であるため、複雑な処理を入れたり入れ子（ネスト）にしたりすると可読性が大きく下がります。複雑な分岐は if / else を使ってください。",
+        "category": "条件分岐（演算子）"
+    },
+    "for": {
+        "description": "初期化・継続条件・更新処理をまとめて記述し、処理を繰り返す反復構文",
+        "example": "for (int i = 0; i < 5; i++) {\n    printf(\"%d\\n\", i);\n}",
+        "notes": "繰り返す回数が決まっている場合や、配列の要素を先頭から順番に処理する場合によく使われます。",
+        "warning": "継続条件が常に真になると無限ループになります。また、for (...) の後ろに誤ってセミコロン（;）を付けると、ループ本体が空になってしまいます。",
+        "category": "繰り返し（反復文）"
+    },
+    "while": {
+        "description": "継続条件が真（0以外）である間、ブロック内の処理を繰り返し実行する反復構文",
+        "example": "int count = 3;\nwhile (count > 0) {\n    printf(\"%d\\n\", count);\n    count--;\n}",
+        "notes": "ループの最初に条件を判定するため、最初から条件が偽の場合は1回も実行されません。回数が事前に決まっていない繰り返しに適しています。",
+        "warning": "ループ内で条件に関わる変数を更新し忘れると、終了しない無限ループに陥ります。",
+        "category": "繰り返し（反復文）"
+    },
+    "do": {
+        "description": "ブロック内の処理をまず1回実行し、その後 while の条件が真である間繰り返す構文（do-while 文）",
+        "example": "int num;\ndo {\n    printf(\"正の数を入力: \");\n    scanf(\"%d\", &num);\n} while (num <= 0);",
+        "notes": "条件判定が後に行われるため、条件に関わらず最低1回は必ず処理が実行されます。入力チェックなどでよく使われます。",
+        "warning": "最後の while (条件式); の末尾には必ずセミコロン（;）が必要です。付け忘れやすいので注意してください。",
+        "category": "繰り返し（反復文）"
+    },
+    "break": {
+        "description": "現在実行中のループ（for / while / do-while）または switch 文から即座に抜ける構文",
+        "example": "for (int i = 0; i < 10; i++) {\n    if (i == 5) {\n        break;\n    }\n}",
+        "notes": "特定の条件を満たした時点で繰り返しを打ち切りたい場合や、switch 文の各 case の終わりに使用します。",
+        "warning": "二重ループの中で break を使った場合、抜けられるのは「最も内側のループ」だけです。",
+        "category": "ジャンプ文（制御の移動）"
+    },
+    "continue": {
+        "description": "ループ内の残りの処理をスキップし、次の周回（反復）へ進む構文",
+        "example": "for (int i = 0; i < 5; i++) {\n    if (i == 2) {\n        continue;\n    }\n    printf(\"%d\\n\", i);\n}",
+        "notes": "for 文では更新処理（i++ など）を実行してから次の条件判定へ進みます。while / do-while 文では条件判定へ進みます。",
+        "warning": "while 文で continue を使う場合、その前にカウンタ変数などの更新を行っていないと無限ループになることがあります。",
+        "category": "ジャンプ文（制御の移動）"
+    },
+    "return": {
+        "description": "現在の関数の実行を終了し、呼び出し元へ制御を戻す構文",
+        "example": "int add(int a, int b) {\n    return a + b;\n}",
+        "notes": "戻り値の型が void 以外の関数では、return 値; の形で呼び出し元に結果を返します。void 型の関数では return; のように値なしで書きます。",
+        "warning": "return が実行されると、その関数内の以降の処理は一切実行されません。また、関数の戻り値の型と一致する値を返す必要があります。",
+        "category": "ジャンプ文（制御の移動）"
+    },
+    "goto": {
+        "description": "同じ関数内の指定したラベルの位置へ無条件で処理を移動させる構文",
+        "example": "if (error) {\n    goto cleanup;\n}\n/* ... */\ncleanup:\nfree(ptr);",
+        "notes": "二重・三重の深いループから一気に脱出したい場合や、エラー時の共通の後片付け処理へ飛ばしたい場合などに限定的に使われます。",
+        "warning": "多用すると処理の流れが追いづらくなる（スパゲッティコード）ため、通常は break や関数分割で代用することが推奨されます。",
+        "category": "ジャンプ文（制御の移動）"
+    }
+}

@@ -241,7 +241,13 @@
                         headerSection.style.display = 'none';
                     }
                 } else {
-                    nameLabel.textContent = message.mode === 'comment' ? 'コメント' : '変数名';
+                    if (message.mode === 'comment') {
+                        nameLabel.textContent = 'コメント';
+                    } else if (message.mode === 'control') {
+                        nameLabel.textContent = '制御構文';
+                    } else {
+                        nameLabel.textContent = '変数名';
+                    }
                     typeSection.style.display = 'block';
                     headerSection.style.display = 'none';
                 }
