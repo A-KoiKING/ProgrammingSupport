@@ -11,7 +11,7 @@ interface WordDefinition {
     header?: string;
 }
 
-type DisplayMode = 'variable' | 'function' | 'control' | 'comment' | 'empty';
+type DisplayMode = 'variable' | 'function' | 'control' | 'preprocessor' | 'comment' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
     const provider = new ProgrammingSupportViewProvider(context.extensionUri);
@@ -44,6 +44,22 @@ export function activate(context: vscode.ExtensionContext) {
             }
         })
     );
+
+    // 未保存ファイルの状態変化を監視して警告を更新する
+    context.subscriptions.push(
+        vscode.workspace.onDidChangeTextDocument(() => {
+            provider.updateUnsavedFilesWarning();
+        }),
+        vscode.workspace.onDidSaveTextDocument(() => {
+            provider.updateUnsavedFilesWarning();
+        }),
+        vscode.workspace.onDidCloseTextDocument(() => {
+            provider.updateUnsavedFilesWarning();
+        }),
+        vscode.workspace.onDidOpenTextDocument(() => {
+            provider.updateUnsavedFilesWarning();
+        })
+    );
 }
 
 class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
@@ -52,6 +68,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _functionDefinitions: Record<string, WordDefinition> = {};
     private _controlDefinitions: Record<string, WordDefinition> = {};
     private _updateRequestId = 0;
+    private _lastUnsavedKey = '';
 
     // 型キーワード自体を選択したときに、そのままキーとして扱う基本型の一覧
     private static readonly BASE_TYPE_KEYWORDS = new Set([
@@ -111,26 +128,67 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         webviewView.webview.html = this._getHtmlForWebview(webviewView.webview);
 
         webviewView.webview.onDidReceiveMessage(async (message) => {
-            if (message?.type === 'ready' && vscode.window.activeTextEditor) {
-                await this.updateVariableInfo(vscode.window.activeTextEditor);
+            if (message?.type === 'ready') {
+                this.updateUnsavedFilesWarning(true);
+                if (vscode.window.activeTextEditor) {
+                    await this.updateVariableInfo(vscode.window.activeTextEditor);
+                }
             }
         });
 
         webviewView.onDidChangeVisibility(async () => {
-            if (webviewView.visible && vscode.window.activeTextEditor) {
-                await this.updateVariableInfo(vscode.window.activeTextEditor);
+            if (webviewView.visible) {
+                this.updateUnsavedFilesWarning(true);
+                if (vscode.window.activeTextEditor) {
+                    await this.updateVariableInfo(vscode.window.activeTextEditor);
+                }
             }
         });
 
         webviewView.onDidDispose(() => {
             if (this._view === webviewView) {
                 this._view = undefined;
+                this._lastUnsavedKey = '';
             }
         });
 
+        this.updateUnsavedFilesWarning(true);
         if (vscode.window.activeTextEditor) {
             void this.updateVariableInfo(vscode.window.activeTextEditor);
         }
+    }
+
+    private _getUnsavedFileNames(): string[] {
+        const names: string[] = [];
+        for (const doc of vscode.workspace.textDocuments) {
+            if (!doc.isDirty) {
+                continue;
+            }
+            if (doc.uri.scheme !== 'file' && doc.uri.scheme !== 'untitled') {
+                continue;
+            }
+            const name = doc.isUntitled ? (doc.fileName || '無題ファイル') : path.basename(doc.fileName);
+            if (!names.includes(name)) {
+                names.push(name);
+            }
+        }
+        return names;
+    }
+
+    public updateUnsavedFilesWarning(force = false): void {
+        if (!this._view) {
+            return;
+        }
+        const unsavedFiles = this._getUnsavedFileNames();
+        const key = unsavedFiles.join('\0');
+        if (!force && key === this._lastUnsavedKey) {
+            return;
+        }
+        this._lastUnsavedKey = key;
+        void this._view.webview.postMessage({
+            type: 'unsavedFiles',
+            files: unsavedFiles
+        });
     }
 
     public async updateVariableInfo(editor: vscode.TextEditor) {
@@ -155,6 +213,16 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             word = commentInfo.text || 'コメント内';
             typeInfo = 'コメント';
             definition = this._lookupDefinition(word, typeInfo);
+        } else if (this._isIncludeDirectiveAtPosition(lineText, position)) {
+            const includeDef = Object.hasOwn(this._controlDefinitions, '#include')
+                ? this._controlDefinitions['#include']
+                : undefined;
+            if (includeDef) {
+                mode = 'preprocessor';
+                word = '#include';
+                typeInfo = includeDef.category ?? 'プリプロセッサ指令';
+                definition = includeDef;
+            }
         } else if (range) {
             word = document.getText(range);
 
@@ -213,6 +281,8 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                     mode = 'function';
                     typeInfo = '標準関数';
                     definition = funcDef;
+                } else if (typeInfo === '情報なし') {
+                    mode = 'empty';
                 } else {
                     mode = 'variable';
                     definition = this._lookupDefinition(word, typeInfo);
@@ -237,7 +307,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             console.log('[ProgrammingSupport] no definition for word/type:', word, typeInfo);
         }
 
-        const errorHint = this._checkMissingSemicolon(document, position);
+        const errorHints = this._checkMissingSemicolon(document);
 
         this._view.webview.postMessage({
             type: 'update',
@@ -247,8 +317,17 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             line: position.line + 1,
             character: position.character + 1,
             definition,
-            errorHint
+            errorHints
         });
+    }
+
+    private _isIncludeDirectiveAtPosition(lineText: string, position: vscode.Position): boolean {
+        const match = /^\s*#\s*include\b/.exec(lineText);
+        if (!match) {
+            return false;
+        }
+        const hashIdx = lineText.indexOf('#');
+        return position.character >= hashIdx;
     }
 
     private _isTernaryOperatorAtPosition(lineText: string, position: vscode.Position): boolean {
@@ -270,53 +349,50 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         return false;
     }
 
-    private _checkMissingSemicolon(document: vscode.TextDocument, position: vscode.Position): string | null {
-        // 1. VS Code の Diagnostics (C/C++拡張機能などのエラー) から検出
+    private _checkMissingSemicolon(document: vscode.TextDocument): string[] {
+        // 1. VS Code の Diagnostics (C/C++拡張機能などのエラー) からドキュメント全体のエラーをすべて検出
         const diagnostics = vscode.languages.getDiagnostics(document.uri);
+        const diagLines = new Set<number>();
+
         for (const diag of diagnostics) {
-            // カーソルがある行、またはその前後1行以内のエラーを対象にする
-            if (Math.abs(diag.range.start.line - position.line) <= 1) {
-                const msg = diag.message;
-                const lowerMsg = msg.toLowerCase();
-                if (
-                    lowerMsg.includes("expected ';'") ||
-                    lowerMsg.includes("expected a ';'") ||
-                    lowerMsg.includes("missing ';'") ||
-                    msg.includes("';' が必要です")
-                ) {
-                    const errorLine = diag.range.start.line + 1;
-                    const errorLineText = this._stripLineCommentsAndStrings(
-                        document.lineAt(diag.range.start.line).text
-                    ).trim();
-                    if (errorLineText.endsWith(':')) {
-                        return `${errorLine}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`;
-                    }
-                    return `${errorLine}行目付近でエラーが出ています。この行、または「1つ前の行」の末尾にセミコロン（;）を忘れていませんか？`;
-                }
+            const msg = diag.message;
+            const lowerMsg = msg.toLowerCase();
+            if (
+                lowerMsg.includes("expected ';'") ||
+                lowerMsg.includes("expected a ';'") ||
+                lowerMsg.includes("missing ';'") ||
+                msg.includes("';' が必要です")
+            ) {
+                diagLines.add(diag.range.start.line);
             }
+        }
+
+        if (diagLines.size > 0) {
+            const sortedLines = Array.from(diagLines).sort((a, b) => a - b);
+            return sortedLines.map((lineIdx) => {
+                const errorLine = lineIdx + 1;
+                const errorLineText = this._stripLineCommentsAndStrings(
+                    document.lineAt(lineIdx).text
+                ).trim();
+                if (errorLineText.endsWith(':')) {
+                    return `${errorLine}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`;
+                }
+                return `${errorLine}行目付近でエラーが出ています。この行、または「1つ前の行」の末尾にセミコロン（;）を忘れていませんか？`;
+            });
         }
 
         // 2. 簡易的な静的解析（C/C++拡張機能が入っていない環境や、入力直後向けの補助チェック）
-        const lineText = document.lineAt(position.line).text;
-        const currentError = this._checkLineSemicolonError(lineText, document, position.line);
-        if (currentError === 'colon') {
-            return `${position.line + 1}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`;
-        } else if (currentError === 'missing') {
-            return `${position.line + 1}行目の末尾にセミコロン（;）がない可能性があります。`;
-        }
-
-        // カーソル行に問題がなくても、1つ前の行にミスがある可能性がある場合
-        if (position.line > 0) {
-            const prevLineText = document.lineAt(position.line - 1).text;
-            const prevError = this._checkLineSemicolonError(prevLineText, document, position.line - 1);
-            if (prevError === 'colon') {
-                return `1つ上の行（${position.line}行目）の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`;
-            } else if (prevError === 'missing') {
-                return `1つ上の行（${position.line}行目）の末尾にセミコロン（;）を忘れていませんか？`;
+        const hints: string[] = [];
+        for (let i = 0; i < document.lineCount; i++) {
+            const err = this._checkLineSemicolonError(document.lineAt(i).text, document, i);
+            if (err === 'colon') {
+                hints.push(`${i + 1}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`);
+            } else if (err === 'missing') {
+                hints.push(`${i + 1}行目の末尾にセミコロン（;）がない可能性があります。`);
             }
         }
 
-        return null;
+        return hints;
     }
 
     private _checkLineSemicolonError(lineText: string, document: vscode.TextDocument, lineNumber: number): 'missing' | 'colon' | null {

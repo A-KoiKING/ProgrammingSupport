@@ -109,6 +109,40 @@
             line-height: 1.4;
         }
 
+        .hint-item + .hint-item {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* --- 未保存ファイル警告セクション --- */
+        #unsaved-warning-section {
+            display: none;
+            background-color: var(--vscode-inputValidation-warningBackground, #452a00);
+            border-left: 4px solid var(--vscode-inputValidation-warningBorder, #cca700);
+            color: var(--vscode-foreground);
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+
+        .unsaved-title {
+            font-weight: bold;
+            color: var(--vscode-editorWarning-foreground, #cca700);
+            margin-bottom: 4px;
+            font-size: 0.95em;
+        }
+
+        .unsaved-body {
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        .unsaved-list {
+            margin: 4px 0 0 0;
+            padding-left: 18px;
+        }
+
         /* --- 定義情報セクション --- */
         #definition-section {
             display: none;
@@ -145,6 +179,15 @@
 </head>
 
 <body>
+    <!-- 未保存ファイル警告枠 -->
+    <div id="unsaved-warning-section">
+        <div class="unsaved-title">⚠️ 未保存のファイルがあります</div>
+        <div class="unsaved-body">
+            <div>コンパイルや実行の前に保存（Ctrl+S）してください：</div>
+            <ul id="unsaved-file-list" class="unsaved-list"></ul>
+        </div>
+    </div>
+
     <!-- エラーヒント表示枠 -->
     <div id="error-hint-section">
         <div class="hint-title">💡 エラーのヒント</div>
@@ -204,12 +247,39 @@
         const vscode = acquireVsCodeApi();
         window.addEventListener('message', event => {
             const message = event.data;
+            if (message.type === 'unsavedFiles') {
+                const unsavedSection = document.getElementById('unsaved-warning-section');
+                const unsavedList = document.getElementById('unsaved-file-list');
+                const files = Array.isArray(message.files) ? message.files : [];
+                unsavedList.replaceChildren();
+                if (files.length > 0) {
+                    for (const fileName of files) {
+                        const li = document.createElement('li');
+                        li.textContent = fileName;
+                        unsavedList.appendChild(li);
+                    }
+                    unsavedSection.style.display = 'block';
+                } else {
+                    unsavedSection.style.display = 'none';
+                }
+                return;
+            }
+
             if (message.type === 'update') {
                 // エラーヒントの表示切り替え
                 const hintSection = document.getElementById('error-hint-section');
                 const hintText = document.getElementById('error-hint-text');
-                if (message.errorHint) {
-                    hintText.textContent = message.errorHint;
+                const hints = Array.isArray(message.errorHints)
+                    ? message.errorHints
+                    : (message.errorHint ? [message.errorHint] : []);
+                hintText.replaceChildren();
+                if (hints.length > 0) {
+                    for (const hint of hints) {
+                        const item = document.createElement('div');
+                        item.className = 'hint-item';
+                        item.textContent = hint;
+                        hintText.appendChild(item);
+                    }
                     hintSection.style.display = 'block';
                 } else {
                     hintSection.style.display = 'none';
@@ -245,6 +315,8 @@
                         nameLabel.textContent = 'コメント';
                     } else if (message.mode === 'control') {
                         nameLabel.textContent = '制御構文';
+                    } else if (message.mode === 'preprocessor') {
+                        nameLabel.textContent = 'プリプロセッサ';
                     } else {
                         nameLabel.textContent = '変数名';
                     }
