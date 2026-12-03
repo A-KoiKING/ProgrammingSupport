@@ -19,7 +19,7 @@ interface FunctionInfo {
     hasReturn: boolean;
 }
 
-type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'comment' | 'empty';
+type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'header' | 'comment' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
     const provider = new ProgrammingSupportViewProvider(context.extensionUri);
@@ -75,6 +75,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _variableDefinitions: Record<string, WordDefinition> = {};
     private _functionDefinitions: Record<string, WordDefinition> = {};
     private _controlDefinitions: Record<string, WordDefinition> = {};
+    private _headerDefinitions: Record<string, WordDefinition> = {};
     private _updateRequestId = 0;
     private _lastUnsavedKey = '';
 
@@ -111,6 +112,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         this._variableDefinitions = this._loadJsonDefinitions('c_variable.json');
         this._functionDefinitions = this._loadJsonDefinitions('c_functions.json');
         this._controlDefinitions = this._loadJsonDefinitions('c_control.json');
+        this._headerDefinitions = this._loadJsonDefinitions('c_headers.json');
     }
 
     private _loadJsonDefinitions(fileName: string): Record<string, WordDefinition> {
@@ -230,14 +232,25 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             typeInfo = 'コメント';
             definition = this._lookupDefinition(word, typeInfo);
         } else if (this._isIncludeDirectiveAtPosition(lineText, position)) {
-            const includeDef = Object.hasOwn(this._controlDefinitions, '#include')
-                ? this._controlDefinitions['#include']
+            const headerName = this._extractIncludeHeaderAtPosition(lineText, position);
+            const headerDef = headerName && Object.hasOwn(this._headerDefinitions, headerName)
+                ? this._headerDefinitions[headerName]
                 : undefined;
-            if (includeDef) {
-                mode = 'preprocessor';
-                word = '#include';
-                typeInfo = includeDef.category ?? 'プリプロセッサ指令';
-                definition = includeDef;
+            if (headerDef && headerName) {
+                mode = 'header';
+                word = `<${headerName}>`;
+                typeInfo = headerDef.category ?? 'C標準ヘッダ';
+                definition = headerDef;
+            } else {
+                const includeDef = Object.hasOwn(this._controlDefinitions, '#include')
+                    ? this._controlDefinitions['#include']
+                    : undefined;
+                if (includeDef) {
+                    mode = 'preprocessor';
+                    word = '#include';
+                    typeInfo = includeDef.category ?? 'プリプロセッサ指令';
+                    definition = includeDef;
+                }
             }
         } else if (range) {
             word = document.getText(range);
@@ -358,6 +371,19 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         }
         const hashIdx = lineText.indexOf('#');
         return position.character >= hashIdx;
+    }
+
+    private _extractIncludeHeaderAtPosition(lineText: string, position: vscode.Position): string | null {
+        const match = /^\s*#\s*include\s*<([^>\s]+)>/.exec(lineText);
+        if (!match) {
+            return null;
+        }
+        const ltIdx = lineText.indexOf('<');
+        const gtIdx = lineText.indexOf('>', ltIdx);
+        if (ltIdx !== -1 && gtIdx !== -1 && position.character >= ltIdx && position.character <= gtIdx + 1) {
+            return match[1];
+        }
+        return null;
     }
 
     private _isTernaryOperatorAtPosition(lineText: string, position: vscode.Position): boolean {

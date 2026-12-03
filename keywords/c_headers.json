@@ -1,0 +1,205 @@
+{
+    "assert.h": {
+        "category": "診断機能（デバッグ）",
+        "description": "条件式が偽（0）のときにプログラムを異常終了させ、失敗箇所を表示するデバッグ用マクロ assert() を定義するヘッダ",
+        "example": "#include <assert.h>\nassert(ptr != NULL);",
+        "notes": "NDEBUG マクロを #include <assert.h> より前で定義すると、すべての assert() が無効化されます。",
+        "warning": "assert() の引数に副作用のある式（i++ など）を書くと、リリースビルドで無効化されたときに動作が変わるため避けてください。"
+    },
+    "complex.h": {
+        "category": "複素数演算（C99）",
+        "description": "複素数型（double complex など）と、複素数の加算・絶対値・三角関数・指数関数などを扱うヘッダ",
+        "example": "#include <complex.h>\ndouble complex z = 1.0 + 2.0 * I;",
+        "notes": "虚数単位を表すマクロ I や、cabs()・creal()・cimag() などの関数が用意されています。",
+        "warning": "一部環境（MSVCなど）では C99 の complex 構文に非対応、または独自実装になっている場合があります。"
+    },
+    "ctype.h": {
+        "category": "文字の分類・変換",
+        "description": "1文字が英字・数字・空白・大文字・小文字などかを判定する関数と、大文字／小文字変換関数を定義するヘッダ",
+        "example": "#include <ctype.h>\nif (isdigit((unsigned char)c)) { ... }",
+        "notes": "主な関数：isalpha(), isdigit(), isspace(), isupper(), islower(), toupper(), tolower()",
+        "warning": "char 型をそのまま渡すと負の値で未定義動作になることがあるため、(unsigned char) にキャストして渡すのが安全です。"
+    },
+    "errno.h": {
+        "category": "エラー番号・エラー報告",
+        "description": "標準ライブラリ関数が失敗したときのエラーコードを保持する errno と、エラー定数（EDOM, ERANGE 等）を定義するヘッダ",
+        "example": "#include <errno.h>\nerrno = 0;\n// 関数呼び出し後に errno != 0 を確認",
+        "notes": "perror() や strerror(errno) と組み合わせることで、エラー内容を人間が読める文字列として出力できます。",
+        "warning": "関数が成功したときは errno が 0 にリセットされないため、確認前に自分で errno = 0; にしておく必要があります。"
+    },
+    "fenv.h": {
+        "category": "浮動小数点環境（C99）",
+        "description": "浮動小数点演算の丸めモード（切り捨て・最近接偶数など）や例外フラグ（ゼロ除算・オーバーフロー等）を制御するヘッダ",
+        "example": "#include <fenv.h>\nfesetround(FE_DOWNWARD);",
+        "notes": "数値計算で厳密な丸め制御や例外検出を行いたい場合に使用します。",
+        "warning": "コンパイラの最適化によっては浮動小数点環境の変更が想定通り反映されないことがあるため、必要に応じて #pragma STDC FENV_ACCESS ON を検討します。"
+    },
+    "float.h": {
+        "category": "浮動小数点型の特性",
+        "description": "float、double、long double が表せる最大値・最小値・有効桁数などの環境依存定数を定義するヘッダ",
+        "example": "#include <float.h>\nprintf(\"DBL_MAX = %e\\n\", DBL_MAX);",
+        "notes": "主な定数：FLT_MAX, FLT_MIN, FLT_EPSILON, DBL_MAX, DBL_MIN, DBL_DIG",
+        "warning": "FLT_MIN は「負の最小値」ではなく「正規化数の最小の正の値」です。最も小さい負の値は -FLT_MAX です。"
+    },
+    "inttypes.h": {
+        "category": "固定幅整数型の書式変換（C99）",
+        "description": "int32_t や uint64_t などの固定幅整数型を printf / scanf で安全に扱うための書式指定マクロを提供するヘッダ",
+        "example": "#include <inttypes.h>\nint64_t x = 100;\nprintf(\"%\" PRId64 \"\\n\", x);",
+        "notes": "内部で <stdint.h> をインクルードしており、PRId32, PRIu64, SCNd32 などのマクロや strtoimax() 等が定義されています。",
+        "warning": "環境によって int64_t の実体が long か long long か異なるため、%ld などを直接書くと警告や不具合の原因になります。"
+    },
+    "iso646.h": {
+        "category": "演算子の代替スペル",
+        "description": "&& や ||、! などの記号演算子を、and、or、not などの英単語マクロとして使えるようにするヘッダ",
+        "example": "#include <iso646.h>\nif (a > 0 and b > 0) { ... }",
+        "notes": "and (&&), or (||), not (!), bitand (&), bitor (|), xor (^), compl (~) などが定義されています。",
+        "warning": "C++ ではキーワードとして標準組み込みですが、C言語では <iso646.h> をインクルードしないと使えません。"
+    },
+    "limits.h": {
+        "category": "整数型のサイズ・範囲定数",
+        "description": "char、short、int、long などの整数型が取り得る最小値・最大値やビット数を定義するヘッダ",
+        "example": "#include <limits.h>\nint max = INT_MAX;\nint min = INT_MIN;",
+        "notes": "主な定数：CHAR_BIT, CHAR_MAX, INT_MIN, INT_MAX, UINT_MAX, LONG_MAX, LLONG_MAX",
+        "warning": "符号付き整数の最大値（INT_MAX 等）を超える加算はオーバーフロー（未定義動作）になるため、事前の範囲チェックに使います。"
+    },
+    "locale.h": {
+        "category": "ロケール（地域化・書式設定）",
+        "description": "日付・数値・通貨・文字分類などの地域設定（ロケール）を取得・変更する setlocale() や構造体を定義するヘッダ",
+        "example": "#include <locale.h>\nsetlocale(LC_ALL, \"\");",
+        "notes": "日本語などのマルチバイト文字を正しく扱う際や、小数点記号の切り替えなどに使われます。",
+        "warning": "プログラム起動直後のデフォルトロケールは常に最小限の \"C\" ロケールになっています。"
+    },
+    "math.h": {
+        "category": "数学関数",
+        "description": "平方根、べき乗、三角関数、対数、切り上げ・切り捨てなどの数学計算関数を提供するヘッダ",
+        "example": "#include <math.h>\ndouble r = sqrt(2.0);\ndouble p = pow(2.0, 3.0);",
+        "notes": "主な関数：sqrt(), pow(), fabs(), sin(), cos(), tan(), log(), exp(), ceil(), floor()",
+        "warning": "Linux（GCC）環境ではコンパイル時に -lm オプション（数学ライブラリのリンク）が必要になることがあります。"
+    },
+    "setjmp.h": {
+        "category": "非局所ジャンプ",
+        "description": "通常の関数呼び出しの階層を越えて、保存しておいた実行位置へ直接戻る setjmp() / longjmp() を定義するヘッダ",
+        "example": "#include <setjmp.h>\njmp_buf env;\nif (setjmp(env) == 0) { /* 通常処理 */ }",
+        "notes": "深いネストからのエラー復帰や簡易的な例外処理機構の実装などに使われます。",
+        "warning": "通常の制御フロー（if / return）より可読性や安全性が落ちやすく、リソース解放漏れの原因になりやすいため使用は慎重に行ってください。"
+    },
+    "signal.h": {
+        "category": "シグナル処理",
+        "description": "Ctrl+C（SIGINT）や異常終了などの非同期シグナルを捕捉・処理する signal() や raise() を定義するヘッダ",
+        "example": "#include <signal.h>\nsignal(SIGINT, handler);",
+        "notes": "主な定数：SIGINT, SIGTERM, SIGSEGV, SIG_IGN, SIG_DFL",
+        "warning": "シグナルハンドラ内では printf() や malloc() のような非同期シグナル安全でない関数を呼び出してはいけません。"
+    },
+    "stdalign.h": {
+        "category": "メモリアライメント指定（C11）",
+        "description": "変数や構造体のメモリ配置境界（アライメント）を指定・取得する alignas / alignof マクロを提供するヘッダ",
+        "example": "#include <stdalign.h>\nsize_t a = alignof(double);",
+        "notes": "ハードウェア制御や SIMD 最適化などで特定バイト境界に揃えたいときに使用します。",
+        "warning": "C23 以降はキーワード化される予定ですが、C11/C17 環境では <stdalign.h> のインクルードが必要です。"
+    },
+    "stdarg.h": {
+        "category": "可変長引数",
+        "description": "printf() のように引数の個数が可変の関数を自作するための va_list、va_start、va_arg、va_end を定義するヘッダ",
+        "example": "#include <stdarg.h>\nva_list ap;\nva_start(ap, count);\nva_end(ap);",
+        "notes": "可変長引数関数では、少なくとも1つの固定引数（引数の数や書式文字列など）が必要です。",
+        "warning": "va_start() を呼んだら、関数を抜ける前に必ず va_end() を呼ぶ必要があります。"
+    },
+    "stdatomic.h": {
+        "category": "アトミック操作（C11）",
+        "description": "マルチスレッド環境で競合を起こさずに読み書き・加算などを行うアトミック型・関数を提供するヘッダ",
+        "example": "#include <stdatomic.h>\natomic_int counter = 0;",
+        "notes": "ロックを使わないスレッド間共有変数（ロックフリー処理）を記述する際に使います。",
+        "warning": "コンパイラやターゲット環境によっては利用できない、またはリンクオプション（-latomic）が必要な場合があります。"
+    },
+    "stdbool.h": {
+        "category": "真偽値型と定数（C99）",
+        "description": "真偽値（true / false）を表す bool 型と定数 true（1）・false（0）を使えるようにするヘッダ",
+        "example": "#include <stdbool.h>\nbool is_ok = true;",
+        "notes": "C言語本来の _Bool 型を、他の言語と同じ感覚の bool として書けるようにするマクロ集です。",
+        "warning": "C99 以降の標準機能です。古い C89/C90 モードでは利用できません。"
+    },
+    "stddef.h": {
+        "category": "共通の基本型とマクロ",
+        "description": "サイズや配列長を表す size_t、ヌルポインタ定数 NULL、ポインタ差の型 ptrdiff_t、offsetof() マクロを定義するヘッダ",
+        "example": "#include <stddef.h>\nsize_t len = 0;\nint *p = NULL;",
+        "notes": "stdio.h や stdlib.h など多くの標準ヘッダからも間接的に読み込まれますが、size_t や NULL のみを明示的に使いたいときに便利です。",
+        "warning": "size_t は符号なし整数型のため、引き算で負の数になると非常に大きな正の値になる点に注意してください。"
+    },
+    "stdint.h": {
+        "category": "固定幅整数型（C99）",
+        "description": "環境によらずビット幅が厳密に決まった整数型（int8_t, int32_t, uint64_t 等）と最大最小値マクロを定義するヘッダ",
+        "example": "#include <stdint.h>\nint32_t id = 100;\nuint8_t byte = 0xFF;",
+        "notes": "主な型：int8_t, uint8_t, int16_t, int32_t, uint32_t, int64_t, uint64_t, intptr_t",
+        "warning": "バイナリファイル読み書きや通信プロトコルなど、ビット幅が重要な場面では int ではなく stdint.h の型を使うのが推奨されます。"
+    },
+    "stdio.h": {
+        "category": "標準入出力・ファイル操作",
+        "description": "画面への出力（printf）、キーボードからの入力（scanf）、ファイルの読み書き（fopen, fgets, fclose）などを行う最も基本的なヘッダ",
+        "example": "#include <stdio.h>\nprintf(\"Hello, World!\\n\");",
+        "notes": "主な機能：printf(), scanf(), puts(), getchar(), fopen(), fclose(), fprintf(), fscanf(), FILE 型, EOF",
+        "warning": "printf や scanf を使う際に <stdio.h> を #include し忘れると、暗黙の宣言警告やエラーになります。"
+    },
+    "stdlib.h": {
+        "category": "汎用ユーティリティ・メモリ管理",
+        "description": "動的メモリ確保（malloc, free）、文字列→数値変換（atoi, strtol）、乱数（rand）、プログラム終了（exit）などを提供するヘッダ",
+        "example": "#include <stdlib.h>\nint *arr = malloc(sizeof(int) * 10);\nfree(arr);",
+        "notes": "主な関数：malloc(), calloc(), realloc(), free(), atoi(), strtol(), rand(), srand(), qsort(), abs(), exit()",
+        "warning": "malloc() 等で確保したメモリは、使い終わったら必ず free() で解放し、NULL チェックも行ってください。"
+    },
+    "stdnoreturn.h": {
+        "category": "戻らない関数の指定（C11）",
+        "description": "呼び出し元へ絶対に戻らない関数（exit() を呼んで終了する関数など）を示す noreturn マクロを提供するヘッダ",
+        "example": "#include <stdnoreturn.h>\nnoreturn void fatal_error(void) { exit(1); }",
+        "notes": "コンパイラの最適化や「return がない」という不要な警告を防ぐのに役立ちます。",
+        "warning": "noreturn を付けた関数が実際に return してしまうと未定義動作になります。"
+    },
+    "string.h": {
+        "category": "文字列・メモリ領域操作",
+        "description": "文字列の長さ取得・コピー・連結・比較（strlen, strcpy, strcat, strcmp）やメモリブロック操作（memcpy, memset）を提供するヘッダ",
+        "example": "#include <string.h>\nsize_t len = strlen(str);",
+        "notes": "主な関数：strlen(), strcpy(), strncpy(), strcat(), strcmp(), strchr(), strstr(), memcpy(), memset()",
+        "warning": "strcpy() や strcat() はコピー先のバッファサイズを超えるとバッファオーバーフローを起こすため、サイズを意識して使ってください。"
+    },
+    "tgmath.h": {
+        "category": "型総称数学マクロ（C99）",
+        "description": "引数の型（float / double / long double / complex）に応じて適切な math.h / complex.h 関数を自動選択するマクロを提供するヘッダ",
+        "example": "#include <tgmath.h>\nfloat f = sqrt(2.0f); // sqrtf が自動で選ばれる",
+        "notes": "通常は <math.h> を使い、型に応じて関数名（sqrtf / sqrt / sqrtl）を書き分けたくない場合に利用します。",
+        "warning": "内部で <math.h> と <complex.h> を読み込みます。C++ では別のオーバーロード機構が使われます。"
+    },
+    "threads.h": {
+        "category": "スレッド・排他制御（C11）",
+        "description": "C11 標準のスレッド作成・合流（thrd_create, thrd_join）やミューテックス（mtx_lock）などを提供するヘッダ",
+        "example": "#include <threads.h>\nthrd_t t;\nthrd_create(&t, worker, NULL);",
+        "notes": "POSIX の <pthread.h> に相当する、C言語標準のマルチスレッド API です。",
+        "warning": "環境によっては未実装、またはリンク時に -lpthread が必要な場合があります。"
+    },
+    "time.h": {
+        "category": "日付・時刻操作",
+        "description": "現在時刻の取得（time）、経過時間の計測（clock）、日時の構造体変換・整形（localtime, strftime）を提供するヘッダ",
+        "example": "#include <time.h>\nsrand((unsigned int)time(NULL));",
+        "notes": "主な関数・型：time(), clock(), difftime(), localtime(), strftime(), time_t, struct tm",
+        "warning": "localtime() が返すポインタは静的メモリを指すため、複数回呼ぶと内容が上書きされる点に注意してください。"
+    },
+    "uchar.h": {
+        "category": "Unicode 文字ユーティリティ（C11）",
+        "description": "UTF-16（char16_t）および UTF-32（char32_t）文字とマルチバイト文字列の相互変換関数を提供するヘッダ",
+        "example": "#include <uchar.h>\nchar16_t c = u'あ';",
+        "notes": "mbrtoc16(), c16rtomb(), mbrtoc32(), c32rtomb() などが定義されています。",
+        "warning": "C11 以降の機能であり、古いコンパイラや一部環境ではサポートされていない場合があります。"
+    },
+    "wchar.h": {
+        "category": "ワイド文字・ワイド文字列操作",
+        "description": "マルチバイト文字や Unicode などのワイド文字（wchar_t）に対する入出力（wprintf）や文字列操作（wcslen, wcscpy）を提供するヘッダ",
+        "example": "#include <wchar.h>\nwprintf(L\"こんにちは\\n\");",
+        "notes": "ワイド文字リテラルには L\"...\" のように先頭に L を付けます。",
+        "warning": "同じストリームに対して通常の printf()（バイト単位）と wprintf()（ワイド単位）を混在させてはいけません。"
+    },
+    "wctype.h": {
+        "category": "ワイド文字の分類・変換",
+        "description": "ワイド文字（wint_t / wchar_t）に対する文字種判定（iswalpha, iswdigit）や大文字小文字変換（towupper）を提供するヘッダ",
+        "example": "#include <wctype.h>\nif (iswalpha(wc)) { ... }",
+        "notes": "<ctype.h> のワイド文字版です。",
+        "warning": "日本語などの文字分類が正しく機能するかどうかは setlocale() の設定に依存します。"
+    }
+}
