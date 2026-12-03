@@ -305,12 +305,13 @@
                 if (message.mode === 'function') {
                     nameSection.style.display = 'block';
                     nameLabel.textContent = '関数名';
-                    typeSection.style.display = 'none';
                     if (message.definition && message.definition.header) {
                         document.getElementById('func-header').textContent = message.definition.header;
                         headerSection.style.display = 'block';
+                        typeSection.style.display = 'none';
                     } else {
                         headerSection.style.display = 'none';
+                        typeSection.style.display = message.typeInfo ? 'block' : 'none';
                     }
                 } else {
                     if (message.mode === 'type') {

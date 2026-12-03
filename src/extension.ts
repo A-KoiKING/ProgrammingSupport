@@ -11,6 +11,14 @@ interface WordDefinition {
     header?: string;
 }
 
+interface FunctionInfo {
+    name: string;
+    returnType: string;
+    declarationLine: number;
+    definitionLine?: number;
+    hasReturn: boolean;
+}
+
 type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'comment' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
@@ -86,6 +94,14 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         'return', 'if', 'else', 'while', 'for', 'switch', 'case', 'default',
         'break', 'continue', 'goto', 'sizeof', 'do', 'typedef'
     ]);
+
+    private static readonly MAIN_FUNCTION_DEFINITION: WordDefinition = {
+        category: 'メイン関数（エントリーポイント）',
+        description: 'Cプログラムが実行されるときに最初に呼び出される特別な関数です。プログラムの処理はここから始まります。',
+        example: 'int main(void) {\n    printf("Hello!\\n");\n    return 0;\n}',
+        notes: '正常終了時は慣例として return 0; で OS に 0 を返します。',
+        warning: '1つのプログラムの中に main 関数は1つだけ定義できます。'
+    };
 
     constructor(private readonly _extensionUri: vscode.Uri) {
         this._loadDefinitions();
@@ -277,10 +293,24 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 const funcDef = Object.hasOwn(this._functionDefinitions, word)
                     ? this._functionDefinitions[word]
                     : undefined;
+                const userFuncInfo = !funcDef ? this._findFunctionInfo(document, word) : undefined;
+
                 if (funcDef && (typeInfo === '関数' || typeInfo === '情報なし')) {
                     mode = 'function';
                     typeInfo = '標準関数';
                     definition = funcDef;
+                } else if (typeInfo === '関数' || userFuncInfo) {
+                    mode = 'function';
+                    const retSuffix = userFuncInfo ? `（戻り値: ${userFuncInfo.returnType}）` : '';
+                    if (word === 'main') {
+                        typeInfo = `メイン関数${retSuffix}`;
+                        definition = ProgrammingSupportViewProvider.MAIN_FUNCTION_DEFINITION;
+                    } else {
+                        typeInfo = `ユーザー定義関数${retSuffix}`;
+                        definition = Object.hasOwn(this._variableDefinitions, '関数')
+                            ? this._variableDefinitions['関数']
+                            : null;
+                    }
                 } else if (typeInfo === '情報なし') {
                     mode = 'empty';
                 } else {
@@ -307,7 +337,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             console.log('[ProgrammingSupport] no definition for word/type:', word, typeInfo);
         }
 
-        const errorHints = this._checkMissingSemicolon(document);
+        const errorHints = this._collectErrorHints(document);
 
         this._view.webview.postMessage({
             type: 'update',
@@ -347,6 +377,123 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             }
         }
         return false;
+    }
+
+    private _collectErrorHints(document: vscode.TextDocument): string[] {
+        const hints: string[] = [];
+        hints.push(...this._checkMissingSemicolon(document));
+
+        const diagnostics = vscode.languages.getDiagnostics(document.uri);
+        const { cleanLines, functions } = this._collectDocumentFunctions(document);
+
+        hints.push(...this._checkMissingPrototypeHints(cleanLines, functions, diagnostics));
+        hints.push(...this._checkMissingReturnHints(functions, diagnostics));
+
+        return hints;
+    }
+
+    private _checkMissingPrototypeHints(
+        cleanLines: string[],
+        functions: Map<string, FunctionInfo>,
+        diagnostics: readonly vscode.Diagnostic[]
+    ): string[] {
+        const hints: string[] = [];
+        const warnedFuncs = new Set<string>();
+
+        // 1. 静的解析: ファイル内に定義があるのに、最初の宣言/定義より前に呼び出されている関数を検出
+        for (let lineIdx = 0; lineIdx < cleanLines.length; lineIdx++) {
+            const line = cleanLines[lineIdx];
+            if (!line.trim() || line.trim().startsWith('#')) {
+                continue;
+            }
+            const callRegex = /\b([A-Za-z_]\w*)\s*\(/g;
+            let match: RegExpExecArray | null;
+            while ((match = callRegex.exec(line)) !== null) {
+                const name = match[1];
+                const info = functions.get(name);
+                if (!info || info.definitionLine === undefined) {
+                    continue;
+                }
+                if (lineIdx < info.declarationLine && !warnedFuncs.has(name)) {
+                    warnedFuncs.add(name);
+                    hints.push(
+                        `${lineIdx + 1}行目：関数 ${name}() が宣言より前に呼び出されています。呼び出し元より前に関数を定義するか、プロトタイプ宣言を追加してください。`
+                    );
+                }
+            }
+        }
+
+        // 2. Diagnostics からの補完（別ファイル・標準関数・未定義関数など）
+        const diagWarnedLines = new Set<number>();
+        for (const diag of diagnostics) {
+            const msg = diag.message;
+            const lowerMsg = msg.toLowerCase();
+            if (
+                lowerMsg.includes('implicit declaration of function') ||
+                lowerMsg.includes('call to undeclared function') ||
+                lowerMsg.includes('was not declared in this scope') ||
+                msg.includes('暗黙の宣言')
+            ) {
+                const lineIdx = diag.range.start.line;
+                const nameMatch = /['"`]([A-Za-z_]\w*)['"`]/.exec(msg);
+                const funcName = nameMatch?.[1];
+                if (funcName && warnedFuncs.has(funcName)) {
+                    continue;
+                }
+                if (!diagWarnedLines.has(lineIdx)) {
+                    diagWarnedLines.add(lineIdx);
+                    const target = funcName ? `関数 ${funcName}() ` : '呼び出している関数';
+                    hints.push(
+                        `${lineIdx + 1}行目：${target}の宣言が見つかりません。プロトタイプ宣言や #include の不足、または関数定義の順序を確認してください。`
+                    );
+                }
+            }
+        }
+
+        return hints;
+    }
+
+    private _checkMissingReturnHints(
+        functions: Map<string, FunctionInfo>,
+        diagnostics: readonly vscode.Diagnostic[]
+    ): string[] {
+        const hints: string[] = [];
+        const warnedLines = new Set<number>();
+
+        // 1. 静的解析: 戻り値型が void 以外の関数定義で return 文が見つからない場合を検出
+        for (const info of functions.values()) {
+            if (info.definitionLine === undefined) {
+                continue;
+            }
+            const normalizedReturn = this._normalizeTypeForLookup(info.returnType);
+            const isVoidReturn = normalizedReturn === 'void';
+            if (!isVoidReturn && !info.hasReturn) {
+                warnedLines.add(info.definitionLine);
+                hints.push(
+                    `${info.definitionLine + 1}行目：関数 ${info.name}() の戻り値型は ${info.returnType} ですが、return 文が見つかりません。`
+                );
+            }
+        }
+
+        // 2. Diagnostics からの補完（条件分岐の一部経路だけ return が抜けている場合など）
+        for (const diag of diagnostics) {
+            const lowerMsg = diag.message.toLowerCase();
+            if (
+                lowerMsg.includes('control reaches end of non-void function') ||
+                lowerMsg.includes('non-void function does not return a value') ||
+                lowerMsg.includes('must return a value')
+            ) {
+                const lineIdx = diag.range.start.line;
+                if (!warnedLines.has(lineIdx)) {
+                    warnedLines.add(lineIdx);
+                    hints.push(
+                        `${lineIdx + 1}行目付近：戻り値を持つ関数で、値を返さずに終了する経路があります。return 文を忘れていませんか？`
+                    );
+                }
+            }
+        }
+
+        return hints;
     }
 
     private _checkMissingSemicolon(document: vscode.TextDocument): string[] {
@@ -889,7 +1036,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 // C/C++拡張機能のホバー先頭に付く種別ラベルを除去
                 const line = rawLine
                     .trim()
-                    .replace(/^\((?:local variable|parameter|global variable|field|static|struct|enum)\)\s*/i, '');
+                    .replace(/^\((?:local variable|parameter|global variable|field|static|struct|enum|function)\)\s*/i, '');
 
                 if (!line || line.startsWith('//') || line.startsWith('/*')) {
                     continue;
@@ -1326,6 +1473,123 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         }
         parts.push(current);
         return parts;
+    }
+
+    private _findFunctionInfo(document: vscode.TextDocument, word: string): FunctionInfo | undefined {
+        const { functions } = this._collectDocumentFunctions(document);
+        return functions.get(word);
+    }
+
+    private _collectDocumentFunctions(document: vscode.TextDocument): {
+        cleanLines: string[];
+        functions: Map<string, FunctionInfo>;
+    } {
+        const cleanLines = this._stripCommentsAndStrings(document, Math.max(0, document.lineCount - 1));
+        const functions = new Map<string, FunctionInfo>();
+
+        let braceDepth = 0;
+        let topLevelBuffer = '';
+        let bufferStartLine = 0;
+        let activeFunc: FunctionInfo | null = null;
+        let funcBodyText = '';
+
+        for (let lineIdx = 0; lineIdx < cleanLines.length; lineIdx++) {
+            const line = cleanLines[lineIdx];
+            const trimmed = line.trim();
+
+            if (braceDepth === 0 && trimmed.startsWith('#')) {
+                topLevelBuffer = '';
+                continue;
+            }
+
+            for (let charIdx = 0; charIdx < line.length; charIdx++) {
+                const ch = line[charIdx];
+
+                if (braceDepth === 0) {
+                    if (ch === ';') {
+                        const parsed = this._parseFunctionHeader(topLevelBuffer);
+                        if (parsed) {
+                            const existing = functions.get(parsed.name);
+                            if (existing) {
+                                existing.declarationLine = Math.min(existing.declarationLine, bufferStartLine);
+                            } else {
+                                functions.set(parsed.name, {
+                                    name: parsed.name,
+                                    returnType: parsed.returnType,
+                                    declarationLine: bufferStartLine,
+                                    hasReturn: false
+                                });
+                            }
+                        }
+                        topLevelBuffer = '';
+                    } else if (ch === '{') {
+                        const parsed = this._parseFunctionHeader(topLevelBuffer);
+                        if (parsed) {
+                            const existing = functions.get(parsed.name);
+                            const info: FunctionInfo = existing ?? {
+                                name: parsed.name,
+                                returnType: parsed.returnType,
+                                declarationLine: bufferStartLine,
+                                hasReturn: false
+                            };
+                            info.returnType = parsed.returnType;
+                            info.declarationLine = Math.min(info.declarationLine, bufferStartLine);
+                            info.definitionLine = bufferStartLine;
+                            info.hasReturn = false;
+                            functions.set(parsed.name, info);
+                            activeFunc = info;
+                            funcBodyText = '';
+                        }
+                        topLevelBuffer = '';
+                        braceDepth = 1;
+                    } else {
+                        if (!topLevelBuffer.trim() && !/\s/.test(ch)) {
+                            bufferStartLine = lineIdx;
+                        }
+                        topLevelBuffer += ch;
+                    }
+                } else {
+                    funcBodyText += ch;
+                    if (ch === '{') {
+                        braceDepth++;
+                    } else if (ch === '}') {
+                        braceDepth--;
+                        if (braceDepth === 0) {
+                            if (activeFunc) {
+                                activeFunc.hasReturn = /\breturn\b/.test(funcBodyText);
+                                activeFunc = null;
+                            }
+                            funcBodyText = '';
+                        }
+                    }
+                }
+            }
+
+            if (braceDepth === 0) {
+                topLevelBuffer += ' ';
+            } else {
+                funcBodyText += ' ';
+            }
+        }
+
+        return { cleanLines, functions };
+    }
+
+    private _parseFunctionHeader(headerText: string): { name: string; returnType: string } | null {
+        const normalized = headerText.replace(/\s+/g, ' ').trim();
+        if (!normalized || normalized.includes('=') || normalized.startsWith('typedef ')) {
+            return null;
+        }
+        const match = /^(.+?[\s*])([A-Za-z_]\w*)\s*\(([^;{}]*)\)$/.exec(normalized);
+        if (!match) {
+            return null;
+        }
+        const returnType = this._normalizePointerSpacing(match[1].trim());
+        const name = match[2];
+        if (!returnType || ProgrammingSupportViewProvider.NON_TYPE_KEYWORDS.has(name)) {
+            return null;
+        }
+        return { name, returnType };
     }
 
     private _getHtmlForWebview(webview: vscode.Webview): string {
