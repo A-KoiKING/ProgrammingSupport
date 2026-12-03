@@ -11,7 +11,7 @@ interface WordDefinition {
     header?: string;
 }
 
-type DisplayMode = 'variable' | 'function' | 'control' | 'preprocessor' | 'comment' | 'empty';
+type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'comment' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
     const provider = new ProgrammingSupportViewProvider(context.extensionUri);
@@ -229,7 +229,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             if (ProgrammingSupportViewProvider.BASE_TYPE_KEYWORDS.has(word)) {
                 // "char" や "int" などの型キーワード自体を選択した場合は、
                 // ホバー解析を経由せず複合型（unsigned int / long long 等）や配列宣言を判定する。
-                mode = 'variable';
+                mode = 'type';
                 typeInfo = this._resolveTypeKeywordAtPosition(lineText, position, word);
                 definition = this._lookupDefinition(word, typeInfo);
             } else if (Object.hasOwn(this._controlDefinitions, word)) {

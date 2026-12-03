@@ -201,7 +201,7 @@
     </div>
 
     <div id="info-container">
-        <div class="section">
+        <div id="name-section" class="section">
             <div id="name-label" class="label">変数名</div>
             <div id="var-name" class="value">-</div>
         </div>
@@ -297,11 +297,13 @@
                 emptyState.style.display = 'none';
                 infoContainer.style.display = 'block';
 
+                const nameSection = document.getElementById('name-section');
                 const nameLabel = document.getElementById('name-label');
                 const typeSection = document.getElementById('type-section');
                 const headerSection = document.getElementById('header-section');
 
                 if (message.mode === 'function') {
+                    nameSection.style.display = 'block';
                     nameLabel.textContent = '関数名';
                     typeSection.style.display = 'none';
                     if (message.definition && message.definition.header) {
@@ -311,14 +313,19 @@
                         headerSection.style.display = 'none';
                     }
                 } else {
-                    if (message.mode === 'comment') {
-                        nameLabel.textContent = 'コメント';
-                    } else if (message.mode === 'control') {
-                        nameLabel.textContent = '制御構文';
-                    } else if (message.mode === 'preprocessor') {
-                        nameLabel.textContent = 'プリプロセッサ';
+                    if (message.mode === 'type') {
+                        nameSection.style.display = 'none';
                     } else {
-                        nameLabel.textContent = '変数名';
+                        nameSection.style.display = 'block';
+                        if (message.mode === 'comment') {
+                            nameLabel.textContent = 'コメント';
+                        } else if (message.mode === 'control') {
+                            nameLabel.textContent = '制御構文';
+                        } else if (message.mode === 'preprocessor') {
+                            nameLabel.textContent = 'プリプロセッサ';
+                        } else {
+                            nameLabel.textContent = '変数名';
+                        }
                     }
                     typeSection.style.display = 'block';
                     headerSection.style.display = 'none';
