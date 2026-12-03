@@ -7,9 +7,7 @@ void greet(void) {
     printf("Welcome to C programming!\n");
 }
 
-int add(int a, int b) {
-    return a + b;
-}
+int add(int a, int b);
 
 int main(void) {
     // 基本型・複合型・配列・ポインタ（型キーワード / 変数名の両方で確認可能）
@@ -79,4 +77,8 @@ int main(void) {
     // int wrong_colon = 20:
 
     return 0;
+}
+
+int add(int x, int y) {
+    return x + y;
 }
