@@ -326,6 +326,10 @@
                             nameLabel.textContent = 'プリプロセッサ';
                         } else if (message.mode === 'header') {
                             nameLabel.textContent = 'ヘッダファイル';
+                        } else if (message.mode === 'format') {
+                            nameLabel.textContent = '書式指定子';
+                        } else if (message.mode === 'escape') {
+                            nameLabel.textContent = 'エスケープシーケンス';
                         } else {
                             nameLabel.textContent = '変数名';
                         }

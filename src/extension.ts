@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import { findLiteralTokenAtPosition } from './literalTokens';
+import { STATEMENT_PATTERN, stripLineCommentsAndStrings } from './semicolonHelper';
 
 interface WordDefinition {
     description?: string;
@@ -19,7 +21,7 @@ interface FunctionInfo {
     hasReturn: boolean;
 }
 
-type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'header' | 'comment' | 'empty';
+type DisplayMode = 'variable' | 'type' | 'function' | 'control' | 'preprocessor' | 'header' | 'comment' | 'format' | 'escape' | 'empty';
 
 export function activate(context: vscode.ExtensionContext) {
     const provider = new ProgrammingSupportViewProvider(context.extensionUri);
@@ -76,6 +78,8 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _functionDefinitions: Record<string, WordDefinition> = {};
     private _controlDefinitions: Record<string, WordDefinition> = {};
     private _headerDefinitions: Record<string, WordDefinition> = {};
+    private _formatDefinitions: Record<string, WordDefinition> = {};
+    private _formatDefinitionKeys = new Set<string>();
     private _updateRequestId = 0;
     private _lastUnsavedKey = '';
 
@@ -113,6 +117,8 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         this._functionDefinitions = this._loadJsonDefinitions('c_functions.json');
         this._controlDefinitions = this._loadJsonDefinitions('c_control.json');
         this._headerDefinitions = this._loadJsonDefinitions('c_headers.json');
+        this._formatDefinitions = this._loadJsonDefinitions('c_format.json');
+        this._formatDefinitionKeys = new Set(Object.keys(this._formatDefinitions));
     }
 
     private _loadJsonDefinitions(fileName: string): Record<string, WordDefinition> {
@@ -226,11 +232,30 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         let definition: WordDefinition | null = null;
 
         const commentInfo = this._getCommentInfo(document, position);
+        const literalToken = !commentInfo.isComment
+            ? findLiteralTokenAtPosition(
+                lineText,
+                position.character,
+                this._formatDefinitionKeys,
+                position.line > 0
+                    ? this._isInsideBlockComment(document, new vscode.Position(position.line, 0))
+                    : false
+            )
+            : null;
+
         if (commentInfo.isComment) {
             mode = 'comment';
             word = commentInfo.text || 'コメント内';
             typeInfo = 'コメント';
             definition = this._lookupDefinition(word, typeInfo);
+        } else if (literalToken) {
+            const formatDef = Object.hasOwn(this._formatDefinitions, literalToken.lookupKey)
+                ? this._formatDefinitions[literalToken.lookupKey]
+                : undefined;
+            mode = literalToken.kind;
+            word = literalToken.raw;
+            typeInfo = formatDef?.category ?? (literalToken.kind === 'format' ? '書式指定子' : 'エスケープシーケンス');
+            definition = formatDef ?? null;
         } else if (this._isIncludeDirectiveAtPosition(lineText, position)) {
             const headerName = this._extractIncludeHeaderAtPosition(lineText, position);
             const headerDef = headerName && Object.hasOwn(this._headerDefinitions, headerName)
@@ -626,10 +651,8 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             }
         }
 
-        // 代入文、一般的な関数呼び出し、インクリメント/デクリメント、return/break/continue、変数宣言っぽい行を判定
-        const statementPattern =
-            /^(\b(return|break|continue)\b|.*\b[A-Za-z_]\w*\s*\(|.*=.*|.*\b[A-Za-z_]\w*\s*(\+\+|--)|.*(\+\+|--)\s*[A-Za-z_]\w*\b|\b(int|char|float|double|long|short|unsigned|signed|bool|_Bool|void|struct|enum|union)\b\s+\w+)/;
-        if (!statementPattern.test(codeText)) {
+        // 代入文、一般的な関数呼び出し、インクリメント/デクリメント、return/break/continue、変数宣言、リテラル単体文を判定
+        if (!STATEMENT_PATTERN.test(codeText)) {
             return null;
         }
 
@@ -977,57 +1000,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     }
 
     private _stripLineCommentsAndStrings(lineText: string): string {
-        let out = '';
-        let inString = false;
-        let inChar = false;
-        for (let i = 0; i < lineText.length; i++) {
-            const ch = lineText[i];
-            const next = lineText[i + 1];
-            if (inString) {
-                out += ' ';
-                if (ch === '\\') {
-                    out += ' ';
-                    i++;
-                } else if (ch === '"') {
-                    inString = false;
-                }
-                continue;
-            }
-            if (inChar) {
-                out += ' ';
-                if (ch === '\\') {
-                    out += ' ';
-                    i++;
-                } else if (ch === '\'') {
-                    inChar = false;
-                }
-                continue;
-            }
-            if (ch === '/' && next === '/') {
-                break;
-            }
-            if (ch === '/' && next === '*') {
-                const closeIdx = lineText.indexOf('*/', i + 2);
-                if (closeIdx === -1) {
-                    break;
-                }
-                out += ' '.repeat(closeIdx + 2 - i);
-                i = closeIdx + 1;
-                continue;
-            }
-            if (ch === '"') {
-                inString = true;
-                out += ' ';
-                continue;
-            }
-            if (ch === '\'') {
-                inChar = true;
-                out += ' ';
-                continue;
-            }
-            out += ch;
-        }
-        return out;
+        return stripLineCommentsAndStrings(lineText);
     }
 
     private _parseTypeInfo(contents: string, word: string): string | undefined {

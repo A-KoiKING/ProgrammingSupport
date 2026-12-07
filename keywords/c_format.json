@@ -1,0 +1,226 @@
+{
+    "%d": {
+        "category": "書式指定子",
+        "description": "符号付き10進整数（int 型）を出力または読み込むための変換指定子です。",
+        "example": "int age = 20;\nprintf(\"Age: %d\\n\", age);",
+        "notes": "%05d（5桁ゼロ埋め）や %5d（5桁右寄せ）のように桁数や埋め文字を指定できます。",
+        "warning": "double 型や文字列など int 以外の値を渡すと、正しい値が表示されず未定義動作になります。"
+    },
+    "%i": {
+        "category": "書式指定子",
+        "description": "符号付き整数（int 型）を扱う変換指定子です。",
+        "example": "int num;\nscanf(\"%i\", &num);",
+        "notes": "printf では %d と同じ動作をします。scanf では先頭が 0x なら16進数、0 なら8進数として読み込みます。",
+        "warning": "scanf で 010 のような先頭0付きの10進数を入力すると8進数（8）として解釈される点に注意してください。"
+    },
+    "%u": {
+        "category": "書式指定子",
+        "description": "符号なし10進整数（unsigned int 型）を出力または読み込むための変換指定子です。",
+        "example": "unsigned int count = 100;\nprintf(\"Count: %u\\n\", count);",
+        "notes": "負の数を扱わないカウンタやサイズなどを表示するときに使います。",
+        "warning": "負の値を %u で出力すると、2の補数表現により非常に大きな正の数として表示されます。"
+    },
+    "%ld": {
+        "category": "書式指定子",
+        "description": "符号付き長整数（long 型）を10進数で出力または読み込むための変換指定子です。",
+        "example": "long total = 100000L;\nprintf(\"Total: %ld\\n\", total);",
+        "notes": "int 型より大きな範囲の整数を扱う場合に使用します。",
+        "warning": "int 型の値に %ld を使ったり、long 型の値に %d を使ったりすると環境によって不具合が起きます。"
+    },
+    "%lld": {
+        "category": "書式指定子",
+        "description": "符号付き倍長整数（long long 型）を10進数で出力または読み込むための変換指定子です。",
+        "example": "long long big = 10000000000LL;\nprintf(\"Big: %lld\\n\", big);",
+        "notes": "64ビット以上の非常に大きな整数を扱うときに使用します。",
+        "warning": "対応する変数は必ず long long 型にしてください。"
+    },
+    "%lu": {
+        "category": "書式指定子",
+        "description": "符号なし長整数（unsigned long 型）を10進数で出力または読み込むための変換指定子です。",
+        "example": "unsigned long val = 50000UL;\nprintf(\"Value: %lu\\n\", val);",
+        "notes": "大きな正の整数を扱う際に使用します。"
+    },
+    "%llu": {
+        "category": "書式指定子",
+        "description": "符号なし倍長整数（unsigned long long 型）を10進数で出力または読み込むための変換指定子です。",
+        "example": "unsigned long long val = 18446744073709551615ULL;\nprintf(\"%llu\\n\", val);",
+        "notes": "極めて大きな非負整数を扱う際に使用します。"
+    },
+    "%zu": {
+        "category": "書式指定子",
+        "description": "size_t 型（sizeof 演算子の結果や配列サイズなど）を出力するための変換指定子です。",
+        "example": "int arr[5];\nprintf(\"Size: %zu bytes\\n\", sizeof(arr));",
+        "notes": "環境によって size_t の実体が unsigned int か unsigned long か異なるため、%zu を使うと移植性が高まります。",
+        "warning": "sizeof の結果を %d で出力するとコンパイラ警告や型の不一致の原因になります。"
+    },
+    "%f": {
+        "category": "書式指定子",
+        "description": "浮動小数点数（float / double 型）を小数表記で出力・読み込みするための変換指定子です。",
+        "example": "double pi = 3.14159;\nprintf(\"Pi: %.2f\\n\", pi);",
+        "notes": "%.2f のようにピリオドと数字を付けると、小数点以下の表示桁数を指定できます（既定は6桁）。",
+        "warning": "整数（int 型）をそのまま %f で出力すると 0.000000 や無意味な値が表示されます。"
+    },
+    "%lf": {
+        "category": "書式指定子",
+        "description": "倍精度浮動小数点数（double 型）を扱う変換指定子です。",
+        "example": "double x;\nscanf(\"%lf\", &x);\nprintf(\"x = %lf\\n\", x);",
+        "notes": "scanf で double 型の変数に読み込むときは %f ではなく %lf を指定する必要があります。",
+        "warning": "scanf で double 型に %f を使うと、正しく値が格納されず未定義動作になります。"
+    },
+    "%e": {
+        "category": "書式指定子",
+        "description": "浮動小数点数を指数表記（例: 1.230000e+02）で出力・読み込みする変換指定子です。",
+        "example": "double val = 1234.5;\nprintf(\"%e\\n\", val);",
+        "notes": "%E を使うと指数部の文字が大文字の E（1.234500E+03）になります。"
+    },
+    "%E": {
+        "category": "書式指定子",
+        "description": "浮動小数点数を大文字の指数表記（例: 1.230000E+02）で出力・読み込みする変換指定子です。",
+        "example": "double val = 1234.5;\nprintf(\"%E\\n\", val);",
+        "notes": "小文字の e で表示したい場合は %e を使用します。"
+    },
+    "%g": {
+        "category": "書式指定子",
+        "description": "数値の大きさに応じて通常表記（%f）と指数表記（%e）を自動的に使い分ける変換指定子です。",
+        "example": "printf(\"%g\\n\", 3.140000); // 3.14",
+        "notes": "末尾の不要な 0 を省略して簡潔に表示したいときに便利です。大文字の指数表記にしたい場合は %G を使います。"
+    },
+    "%G": {
+        "category": "書式指定子",
+        "description": "数値の大きさに応じて通常表記（%f）と大文字の指数表記（%E）を自動的に使い分ける変換指定子です。",
+        "example": "printf(\"%G\\n\", 12345678.0);",
+        "notes": "末尾の不要な 0 を省略して表示します。"
+    },
+    "%c": {
+        "category": "書式指定子",
+        "description": "1文字（char 型）を出力または読み込むための変換指定子です。",
+        "example": "char grade = 'A';\nprintf(\"Grade: %c\\n\", grade);",
+        "notes": "文字コード（数値）ではなく対応する1文字として表示・入力されます。",
+        "warning": "scanf(\"%c\", &ch) は直前の入力で残った改行文字 '\\n' も読み込んでしまうため、空白を入れて \" %c\" にすることがあります。"
+    },
+    "%s": {
+        "category": "書式指定子",
+        "description": "文字列（char 配列や char*、終端 '\\0' まで）を出力または読み込むための変換指定子です。",
+        "example": "char name[] = \"Alice\";\nprintf(\"Hello, %s!\\n\", name);",
+        "notes": "ヌル文字 '\\0' が現れるまでの文字を連続して扱います。",
+        "warning": "scanf(\"%s\", buf) は空白文字で区切られ、さらに文字数制限（例: %19s）を付けないとバッファオーバーフローの危険があります。"
+    },
+    "%x": {
+        "category": "書式指定子",
+        "description": "符号なし整数を小文字の16進数（0-9, a-f）で出力または読み込むための変換指定子です。",
+        "example": "int color = 255;\nprintf(\"0x%x\\n\", color); // 0xff",
+        "notes": "%#x と書くと先頭に 0x が自動で付きます。大文字（A-F）で表示したい場合は %X を使用します。"
+    },
+    "%X": {
+        "category": "書式指定子",
+        "description": "符号なし整数を大文字の16進数（0-9, A-F）で出力または読み込むための変換指定子です。",
+        "example": "int color = 255;\nprintf(\"0x%X\\n\", color); // 0xFF",
+        "notes": "%#X と書くと先頭に 0X が自動で付きます。"
+    },
+    "%o": {
+        "category": "書式指定子",
+        "description": "符号なし整数を8進数（0-7）で出力または読み込むための変換指定子です。",
+        "example": "int perm = 493;\nprintf(\"%o\\n\", perm); // 755",
+        "notes": "パーミッション値などの8進数表現を確認したいときに使います。"
+    },
+    "%p": {
+        "category": "書式指定子",
+        "description": "ポインタが指すメモリアドレスを出力するための変換指定子です。",
+        "example": "int x = 10;\nprintf(\"Address: %p\\n\", (void *)&x);",
+        "notes": "通常は16進数（0x7fff... など）で表示されます。",
+        "warning": "C標準規格では (void *) にキャストして渡すことが推奨されています。"
+    },
+    "%%": {
+        "category": "書式指定子",
+        "description": "パーセント記号 '%' そのものを1文字出力するための表記です。",
+        "example": "printf(\"Progress: 100%%\\n\");",
+        "notes": "書式文字列内で % は変換指定子の開始を意味するため、% をそのまま表示したいときは %% と2つ重ねます。",
+        "warning": "単独の % を書くと後続の文字を変換指定子と誤認して意図しない動作になります。"
+    },
+    "\\n": {
+        "category": "エスケープシーケンス",
+        "description": "改行（Newline / LF）を表すエスケープシーケンスです。",
+        "example": "printf(\"Line 1\\nLine 2\\n\");",
+        "notes": "出力位置を次の行の先頭に移動します。printf は自動で改行しないため、行末によく付けます。"
+    },
+    "\\t": {
+        "category": "エスケープシーケンス",
+        "description": "水平タブ（Tab）を表すエスケープシーケンスです。",
+        "example": "printf(\"Name\\tScore\\n\");",
+        "notes": "次のタブストップ位置まで空白を空け、表のように列を揃えて表示したいときに便利です。"
+    },
+    "\\r": {
+        "category": "エスケープシーケンス",
+        "description": "復帰（Carriage Return / CR）を表すエスケープシーケンスです。",
+        "example": "printf(\"Loading...\\rDone!     \\n\");",
+        "notes": "カーソルを現在の行の先頭に戻します。進捗表示を同じ行で上書きしたいときなどに使われます。"
+    },
+    "\\0": {
+        "category": "エスケープシーケンス",
+        "description": "ヌル文字（文字コード 0）を表すエスケープシーケンスです。",
+        "example": "char str[4] = {'a', 'b', 'c', '\\0'};",
+        "notes": "C言語の文字列では、文字配列の末尾に '\\0' を置くことで「ここまでが文字列」という終端を示します。",
+        "warning": "文字列の末尾に '\\0' がないと、printf(\"%s\", str) などがメモリ上の関係ない領域まで読み続けてしまいます。"
+    },
+    "\\\\": {
+        "category": "エスケープシーケンス",
+        "description": "バックスラッシュ（円記号 '\\'）そのものを表すエスケープシーケンスです。",
+        "example": "printf(\"Path: C:\\\\Users\\\\user\\n\");",
+        "notes": "単独の \\ はエスケープの開始を意味するため、\\ 自体を文字として表すには \\\\ と2つ重ねます。"
+    },
+    "\\'": {
+        "category": "エスケープシーケンス",
+        "description": "シングルクォート（'）そのものを表すエスケープシーケンスです。",
+        "example": "char q = '\\'';\nprintf(\"Quote: %c\\n\", q);",
+        "notes": "特に文字リテラル（'...'）の中でシングルクォート自体を表したいときに必須です。"
+    },
+    "\\\"": {
+        "category": "エスケープシーケンス",
+        "description": "ダブルクォート（\"）そのものを表すエスケープシーケンスです。",
+        "example": "printf(\"He said \\\"Hello!\\\"\\n\");",
+        "notes": "文字列リテラル（\"...\"）の中で文字列を閉じずにダブルクォートを表示したいときに使います。"
+    },
+    "\\a": {
+        "category": "エスケープシーケンス",
+        "description": "ベル（Alert / 警告音）を表すエスケープシーケンスです。",
+        "example": "printf(\"Error!\\a\\n\");",
+        "notes": "端末によってはビープ音を鳴らしたり画面を点滅させたりします。"
+    },
+    "\\b": {
+        "category": "エスケープシーケンス",
+        "description": "バックスペース（1文字戻る）を表すエスケープシーケンスです。",
+        "example": "printf(\"ABC\\bD\\n\"); // ABD",
+        "notes": "出力位置を1文字左に戻します。"
+    },
+    "\\f": {
+        "category": "エスケープシーケンス",
+        "description": "改ページ（Form Feed）を表すエスケープシーケンスです。",
+        "example": "printf(\"Page 1\\fPage 2\\n\");",
+        "notes": "プリンタ出力などで次のページへ送るための制御文字です。"
+    },
+    "\\v": {
+        "category": "エスケープシーケンス",
+        "description": "垂直タブ（Vertical Tab）を表すエスケープシーケンスです。",
+        "example": "printf(\"A\\vB\\n\");",
+        "notes": "次の垂直タブストップ位置へ移動する制御文字です。"
+    },
+    "\\?": {
+        "category": "エスケープシーケンス",
+        "description": "疑問符（?）そのものを表すエスケープシーケンスです。",
+        "example": "printf(\"What\\?\\n\");",
+        "notes": "古いC規格のトライグラフ（??= など）による意図しない変換を防ぐために用意されています。"
+    },
+    "\\x": {
+        "category": "エスケープシーケンス",
+        "description": "16進数の文字コードを指定して1文字を表すエスケープシーケンスです。",
+        "example": "char ch = '\\x41'; // 'A'",
+        "notes": "\\x に続けて16進数（0-9, A-F）を記述します。",
+        "warning": "文字列中で直後に16進数として解釈できる文字（0-9, a-f, A-F）が続くと、そこまでが1つの文字コードとみなされます。"
+    },
+    "\\ooo": {
+        "category": "エスケープシーケンス",
+        "description": "8進数の文字コード（1〜3桁の 0〜7）を指定して1文字を表すエスケープシーケンスです。",
+        "example": "printf(\"\\033[31mRed\\033[0m\\n\");",
+        "notes": "\\ に続けて最大3桁の8進数字を記述します。端末の色制御（ESC: \\033）などで使われることがあります。"
+    }
+}
