@@ -55,19 +55,25 @@ export function activate(context: vscode.ExtensionContext) {
         })
     );
 
-    // 未保存ファイルの状態変化を監視して警告を更新する
+    // 未保存ファイルの状態変化を監視して警告を更新し、セミコロン検知の保存時キャッシュを管理する
     context.subscriptions.push(
-        vscode.workspace.onDidChangeTextDocument(() => {
+        vscode.workspace.onDidChangeTextDocument(async (e) => {
             provider.updateUnsavedFilesWarning();
+            if (e.contentChanges.length > 0) {
+                await provider.clearSemicolonHintsOnEdit(e.document);
+            }
         }),
-        vscode.workspace.onDidSaveTextDocument(() => {
+        vscode.workspace.onDidSaveTextDocument(async (document) => {
             provider.updateUnsavedFilesWarning();
+            await provider.checkSemicolonOnSave(document);
         }),
-        vscode.workspace.onDidCloseTextDocument(() => {
+        vscode.workspace.onDidCloseTextDocument((document) => {
             provider.updateUnsavedFilesWarning();
+            provider.clearSemicolonHints(document);
         }),
-        vscode.workspace.onDidOpenTextDocument(() => {
+        vscode.workspace.onDidOpenTextDocument(async (document) => {
             provider.updateUnsavedFilesWarning();
+            await provider.checkSemicolonOnOpen(document);
         })
     );
 }
@@ -82,6 +88,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _formatDefinitionKeys = new Set<string>();
     private _updateRequestId = 0;
     private _lastUnsavedKey = '';
+    private _semicolonHintsByUri = new Map<string, string[]>();
 
     // 型キーワード自体を選択したときに、そのままキーとして扱う基本型の一覧
     private static readonly BASE_TYPE_KEYWORDS = new Set([
@@ -213,6 +220,41 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             type: 'unsavedFiles',
             files: unsavedFiles
         });
+    }
+
+    public async checkSemicolonOnOpen(document: vscode.TextDocument): Promise<void> {
+        if (document.uri.scheme !== 'file' || document.isDirty) {
+            return;
+        }
+        const key = document.uri.toString();
+        if (this._semicolonHintsByUri.has(key)) {
+            return;
+        }
+        this._semicolonHintsByUri.set(key, this._checkMissingSemicolon(document));
+        if (vscode.window.activeTextEditor?.document === document) {
+            await this.updateVariableInfo(vscode.window.activeTextEditor);
+        }
+    }
+
+    public async checkSemicolonOnSave(document: vscode.TextDocument): Promise<void> {
+        const key = document.uri.toString();
+        this._semicolonHintsByUri.set(key, this._checkMissingSemicolon(document));
+        if (vscode.window.activeTextEditor?.document === document) {
+            await this.updateVariableInfo(vscode.window.activeTextEditor);
+        }
+    }
+
+    public async clearSemicolonHintsOnEdit(document: vscode.TextDocument): Promise<void> {
+        const key = document.uri.toString();
+        const prev = this._semicolonHintsByUri.get(key);
+        this._semicolonHintsByUri.set(key, []);
+        if (prev && prev.length > 0 && vscode.window.activeTextEditor?.document === document) {
+            await this.updateVariableInfo(vscode.window.activeTextEditor);
+        }
+    }
+
+    public clearSemicolonHints(document: vscode.TextDocument): void {
+        this._semicolonHintsByUri.delete(document.uri.toString());
     }
 
     public async updateVariableInfo(editor: vscode.TextEditor) {
@@ -432,7 +474,11 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
 
     private _collectErrorHints(document: vscode.TextDocument): string[] {
         const hints: string[] = [];
-        hints.push(...this._checkMissingSemicolon(document));
+        const key = document.uri.toString();
+        if (!this._semicolonHintsByUri.has(key) && document.uri.scheme === 'file' && !document.isDirty) {
+            this._semicolonHintsByUri.set(key, this._checkMissingSemicolon(document));
+        }
+        hints.push(...(this._semicolonHintsByUri.get(key) ?? []));
 
         const diagnostics = vscode.languages.getDiagnostics(document.uri);
         const { cleanLines, functions } = this._collectDocumentFunctions(document);
