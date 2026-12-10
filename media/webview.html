@@ -10,103 +10,45 @@
         body {
             font-family: var(--vscode-font-family);
             color: var(--vscode-foreground);
-            padding: 15px;
-        }
-
-        .section {
-            margin-bottom: 20px;
-            border-bottom: 1px solid var(--vscode-panel-border);
-            padding-bottom: 10px;
-        }
-
-        .label {
-            color: var(--vscode-descriptionForeground);
-            font-size: 0.85em;
-            text-transform: uppercase;
-            margin-bottom: 4px;
-        }
-
-        .value {
-            font-weight: 600;
-            font-size: 1.1em;
-            word-break: break-all;
-        }
-
-        .type-tag {
-            background-color: var(--vscode-textBlockQuote-background);
-            padding: 4px 8px;
-            border-radius: 4px;
-            display: inline-block;
-            margin-top: 5px;
-            color: var(--vscode-symbolIcon-variableForeground);
-        }
-
-        .header-tag {
-            background-color: var(--vscode-textBlockQuote-background);
-            padding: 4px 8px;
-            border-radius: 4px;
-            display: inline-block;
-            margin-top: 5px;
-            font-family: var(--vscode-editor-font-family, monospace);
-            color: var(--vscode-symbolIcon-functionForeground, var(--vscode-symbolIcon-variableForeground));
-        }
-
-        .category-badge {
-            background-color: var(--vscode-badge-background);
-            color: var(--vscode-badge-foreground);
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 0.85em;
-            display: inline-block;
-            margin-top: 2px;
-        }
-
-        /* --- 未選択時の案内メッセージ --- */
-        #empty-state {
-            background-color: var(--vscode-textBlockQuote-background);
-            border-left: 3px solid var(--vscode-textBlockQuote-border);
-            padding: 12px 14px;
-            border-radius: 4px;
-            color: var(--vscode-descriptionForeground);
-            font-size: 0.92em;
+            padding: 14px;
+            margin: 0;
             line-height: 1.5;
         }
 
-        .empty-title {
-            font-weight: 600;
-            color: var(--vscode-foreground);
+        /* --- アラート枠（未保存・エラーヒント） --- */
+        .alert-box {
+            display: none;
+            padding: 10px 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            font-size: 0.9em;
+        }
+
+        #unsaved-warning-section {
+            background-color: var(--vscode-inputValidation-warningBackground, #452a00);
+            border-left: 4px solid var(--vscode-inputValidation-warningBorder, #cca700);
+        }
+
+        .unsaved-title {
+            font-weight: 700;
+            color: var(--vscode-editorWarning-foreground, #cca700);
             margin-bottom: 4px;
         }
 
-        #info-container {
-            display: none;
+        .unsaved-list {
+            margin: 4px 0 0 0;
+            padding-left: 18px;
         }
 
-        #header-section {
-            display: none;
-        }
-
-        /* --- エラーヒントセクション --- */
         #error-hint-section {
-            display: none;
             background-color: var(--vscode-inputValidation-errorBackground, #5a1d1d);
             border-left: 4px solid var(--vscode-inputValidation-errorBorder, #be1100);
-            color: var(--vscode-foreground);
-            padding: 10px 12px;
-            border-radius: 4px;
-            margin-bottom: 20px;
         }
 
         .hint-title {
-            font-weight: bold;
+            font-weight: 700;
             color: var(--vscode-errorForeground, #f48771);
             margin-bottom: 4px;
-            font-size: 0.95em;
-        }
-
-        .hint-body {
-            font-size: 0.9em;
-            line-height: 1.4;
         }
 
         .hint-item + .hint-item {
@@ -115,138 +57,258 @@
             border-top: 1px solid rgba(255, 255, 255, 0.15);
         }
 
-        /* --- 未保存ファイル警告セクション --- */
-        #unsaved-warning-section {
-            display: none;
-            background-color: var(--vscode-inputValidation-warningBackground, #452a00);
-            border-left: 4px solid var(--vscode-inputValidation-warningBorder, #cca700);
+        /* --- 未選択時の案内 --- */
+        #empty-state {
+            background-color: var(--vscode-textBlockQuote-background);
+            border-left: 3px solid var(--vscode-textBlockQuote-border);
+            padding: 12px 14px;
+            border-radius: 6px;
+            color: var(--vscode-descriptionForeground);
+            font-size: 0.92em;
+        }
+
+        .empty-title {
+            font-weight: 700;
             color: var(--vscode-foreground);
-            padding: 10px 12px;
-            border-radius: 4px;
-            margin-bottom: 20px;
-        }
-
-        .unsaved-title {
-            font-weight: bold;
-            color: var(--vscode-editorWarning-foreground, #cca700);
             margin-bottom: 4px;
-            font-size: 0.95em;
         }
 
-        .unsaved-body {
-            font-size: 0.9em;
-            line-height: 1.4;
+        .empty-state code {
+            font-family: var(--vscode-editor-font-family, monospace);
+            background-color: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.2));
+            padding: 1px 4px;
+            border-radius: 3px;
         }
 
-        .unsaved-list {
-            margin: 4px 0 0 0;
-            padding-left: 18px;
-        }
-
-        /* --- 定義情報セクション --- */
-        #definition-section {
+        /* --- メイン情報コンテナ --- */
+        #info-container {
             display: none;
         }
 
-        .def-row {
-            margin-bottom: 10px;
+        /* ヘッダカード（対象名＋バッジ） */
+        .header-card {
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--vscode-panel-border);
         }
 
-        .def-example {
+        .word-title {
+            font-size: 1.25em;
+            font-weight: 700;
+            word-break: break-word;
+            margin-bottom: 6px;
+        }
+
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .badge {
+            background-color: var(--vscode-badge-background);
+            color: var(--vscode-badge-foreground);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.82em;
+            font-weight: 600;
+        }
+
+        .header-tag {
+            background-color: var(--vscode-textBlockQuote-background);
+            color: var(--vscode-symbolIcon-functionForeground, var(--vscode-descriptionForeground));
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.82em;
+            font-family: var(--vscode-editor-font-family, monospace);
+        }
+
+        /* 各コンテンツブロック */
+        .content-block {
+            display: none;
+            margin-bottom: 14px;
+        }
+
+        .block-label {
+            color: var(--vscode-descriptionForeground);
+            font-size: 0.82em;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .description-text {
+            font-size: 0.98em;
+            line-height: 1.6;
+        }
+
+        .example-code {
             display: block;
             background-color: var(--vscode-textBlockQuote-background);
             border-left: 3px solid var(--vscode-textBlockQuote-border);
-            padding: 6px 10px;
+            padding: 8px 10px;
             border-radius: 4px;
             font-family: var(--vscode-editor-font-family, monospace);
-            font-size: 0.95em;
-            margin-top: 4px;
+            font-size: 0.92em;
             white-space: pre-wrap;
-            word-break: break-all;
+            word-break: break-word;
         }
 
-        .def-warning {
-            display: block;
+        .warning-box {
             background-color: var(--vscode-inputValidation-warningBackground, #452a00);
-            border-left: 3px solid var(--vscode-inputValidation-warningBorder, #f99);
-            color: var(--vscode-inputValidation-warningForeground, #f99);
-            padding: 6px 10px;
+            border-left: 3px solid var(--vscode-inputValidation-warningBorder, #cca700);
+            padding: 8px 10px;
             border-radius: 4px;
-            margin-top: 4px;
             font-size: 0.9em;
+        }
+
+        .warning-title {
+            font-weight: 700;
+            color: var(--vscode-editorWarning-foreground, #cca700);
+            margin-bottom: 2px;
+        }
+
+        /* 折りたたみ備考 */
+        details.notes-details {
+            border-top: 1px solid var(--vscode-panel-border);
+            padding-top: 10px;
+            font-size: 0.9em;
+        }
+
+        details.notes-details summary {
+            cursor: pointer;
+            color: var(--vscode-descriptionForeground);
+            font-weight: 600;
+            user-select: none;
+        }
+
+        details.notes-details summary:hover {
+            color: var(--vscode-foreground);
+        }
+
+        .notes-body {
+            margin-top: 6px;
+            color: var(--vscode-foreground);
+            line-height: 1.55;
         }
     </style>
 </head>
 
 <body>
     <!-- 未保存ファイル警告枠 -->
-    <div id="unsaved-warning-section">
-        <div class="unsaved-title">⚠️ 未保存のファイルがあります</div>
-        <div class="unsaved-body">
-            <div>コンパイルや実行の前に保存（Ctrl+S）してください：</div>
+    <div id="unsaved-warning-section" class="alert-box">
+        <div id="unsaved-warning-title" class="unsaved-title"></div>
+        <div>
+            <div id="unsaved-warning-description"></div>
             <ul id="unsaved-file-list" class="unsaved-list"></ul>
         </div>
     </div>
 
     <!-- エラーヒント表示枠 -->
-    <div id="error-hint-section">
-        <div class="hint-title">💡 エラーのヒント</div>
-        <div id="error-hint-text" class="hint-body"></div>
+    <div id="error-hint-section" class="alert-box">
+        <div id="error-hint-title" class="hint-title"></div>
+        <div id="error-hint-text"></div>
     </div>
 
     <!-- 未選択時の案内メッセージ -->
-    <div id="empty-state">
-        <div class="empty-title">要素が選択されていません</div>
-        <div>変数、型、または標準関数にカーソルを置くと、ここに詳細な説明が表示されます。</div>
+    <div id="empty-state" class="empty-state">
+        <div id="empty-state-title" class="empty-title"></div>
+        <div id="empty-state-description"></div>
     </div>
 
+    <!-- 選択要素の情報 -->
     <div id="info-container">
-        <div id="name-section" class="section">
-            <div id="name-label" class="label">変数名</div>
-            <div id="var-name" class="value">-</div>
-        </div>
-        <div id="type-section" class="section">
-            <div class="label">型</div>
-            <div id="var-type" class="type-tag">-</div>
-        </div>
-        <div id="header-section" class="section">
-            <div class="label">ヘッダ</div>
-            <div id="func-header" class="header-tag">-</div>
-        </div>
-        <div id="pos-section" class="section">
-            <div class="label">行</div>
-            <div id="var-pos" class="value">-</div>
+        <div class="header-card">
+            <div id="word-title" class="word-title">-</div>
+            <div class="badge-row">
+                <span id="type-badge" class="badge"></span>
+                <span id="func-header" class="header-tag"></span>
+            </div>
         </div>
 
-        <!-- JSON定義情報セクション -->
-        <div id="definition-section">
-            <div class="section def-row">
-                <div class="label">カテゴリ</div>
-                <span id="def-category" class="category-badge">-</span>
-            </div>
-            <div class="section def-row">
-                <div class="label">説明</div>
-                <div id="def-description" class="value"></div>
-            </div>
-            <div class="section def-row">
-                <div class="label">例</div>
-                <code id="def-example" class="def-example"></code>
-            </div>
-            <div class="section def-row">
-                <div class="label">備考</div>
-                <div id="def-notes"></div>
-            </div>
-            <div class="def-row">
-                <div class="label">注意点</div>
-                <span id="def-warning" class="def-warning"></span>
+        <div id="description-block" class="content-block">
+            <div id="def-description" class="description-text"></div>
+        </div>
+
+        <div id="example-block" class="content-block">
+            <div id="example-label" class="block-label"></div>
+            <code id="def-example" class="example-code"></code>
+        </div>
+
+        <div id="warning-block" class="content-block">
+            <div class="warning-box">
+                <div id="warning-title" class="warning-title"></div>
+                <div id="def-warning"></div>
             </div>
         </div>
+
+        <details id="notes-block" class="content-block notes-details">
+            <summary id="notes-summary"></summary>
+            <div id="def-notes" class="notes-body"></div>
+        </details>
     </div>
 
     <script nonce="{{nonce}}">
         const vscode = acquireVsCodeApi();
+        const notesBlock = document.getElementById('notes-block');
+        const initialState = vscode.getState() || {};
+        let isNotesExpanded = Boolean(initialState.notesExpanded);
+        let uiTexts = {
+            headerPrefix: '{header}',
+            fallbackTypeBadge: '',
+            fallbackFunctionBadge: ''
+        };
+
+        function applyUiTexts(texts) {
+            if (!texts || typeof texts !== 'object') {
+                return;
+            }
+            uiTexts = { ...uiTexts, ...texts };
+            const textMap = {
+                'unsaved-warning-title': uiTexts.unsavedWarningTitle,
+                'unsaved-warning-description': uiTexts.unsavedWarningDescription,
+                'error-hint-title': uiTexts.errorHintTitle,
+                'empty-state-title': uiTexts.emptyStateTitle,
+                'empty-state-description': uiTexts.emptyStateDescription,
+                'example-label': uiTexts.exampleLabel,
+                'warning-title': uiTexts.warningTitle,
+                'notes-summary': uiTexts.notesSummary
+            };
+            for (const [id, text] of Object.entries(textMap)) {
+                const el = document.getElementById(id);
+                if (el && typeof text === 'string') {
+                    el.textContent = text;
+                }
+            }
+        }
+
+        notesBlock.addEventListener('toggle', () => {
+            if (notesBlock.style.display === 'none') {
+                return;
+            }
+            isNotesExpanded = notesBlock.open;
+            vscode.setState({ ...(vscode.getState() || {}), notesExpanded: isNotesExpanded });
+        });
+
+        function setBlockText(blockId, textId, value) {
+            const block = document.getElementById(blockId);
+            const target = document.getElementById(textId);
+            if (value && value.trim() !== '') {
+                target.textContent = value;
+                block.style.display = 'block';
+                return true;
+            }
+            target.textContent = '';
+            block.style.display = 'none';
+            return false;
+        }
+
         window.addEventListener('message', event => {
             const message = event.data;
+            if (message.type === 'initTexts') {
+                applyUiTexts(message.texts);
+                return;
+            }
             if (message.type === 'unsavedFiles') {
                 const unsavedSection = document.getElementById('unsaved-warning-section');
                 const unsavedList = document.getElementById('unsaved-file-list');
@@ -297,62 +359,54 @@
                 emptyState.style.display = 'none';
                 infoContainer.style.display = 'block';
 
-                const nameSection = document.getElementById('name-section');
-                const nameLabel = document.getElementById('name-label');
-                const typeSection = document.getElementById('type-section');
-                const headerSection = document.getElementById('header-section');
+                const d = message.definition || null;
+                const wordTitle = document.getElementById('word-title');
+                const typeBadge = document.getElementById('type-badge');
+                const funcHeader = document.getElementById('func-header');
 
-                if (message.mode === 'function') {
-                    nameSection.style.display = 'block';
-                    nameLabel.textContent = '関数名';
-                    if (message.definition && message.definition.header) {
-                        document.getElementById('func-header').textContent = message.definition.header;
-                        headerSection.style.display = 'block';
-                        typeSection.style.display = 'none';
-                    } else {
-                        headerSection.style.display = 'none';
-                        typeSection.style.display = message.typeInfo ? 'block' : 'none';
-                    }
+                // タイトルとバッジをモードに応じてわかりやすく統合
+                let titleText = message.word || '';
+                let badgeText = '';
+
+                if (message.mode === 'type') {
+                    titleText = (message.typeInfo && message.typeInfo !== '情報なし')
+                        ? message.typeInfo
+                        : (message.word || '');
+                    badgeText = d?.category || uiTexts.fallbackTypeBadge || '';
+                } else if (message.mode === 'function') {
+                    badgeText = message.typeInfo || uiTexts.fallbackFunctionBadge || '';
                 } else {
-                    if (message.mode === 'type') {
-                        nameSection.style.display = 'none';
-                    } else {
-                        nameSection.style.display = 'block';
-                        if (message.mode === 'comment') {
-                            nameLabel.textContent = 'コメント';
-                        } else if (message.mode === 'control') {
-                            nameLabel.textContent = '制御構文';
-                        } else if (message.mode === 'preprocessor') {
-                            nameLabel.textContent = 'プリプロセッサ';
-                        } else if (message.mode === 'header') {
-                            nameLabel.textContent = 'ヘッダファイル';
-                        } else if (message.mode === 'format') {
-                            nameLabel.textContent = '書式指定子';
-                        } else if (message.mode === 'escape') {
-                            nameLabel.textContent = 'エスケープシーケンス';
-                        } else {
-                            nameLabel.textContent = '変数名';
-                        }
-                    }
-                    typeSection.style.display = 'block';
-                    headerSection.style.display = 'none';
+                    const validType = (message.typeInfo && message.typeInfo !== '情報なし')
+                        ? message.typeInfo
+                        : '';
+                    badgeText = validType || d?.category || '';
                 }
 
-                document.getElementById('var-name').textContent = message.word;
-                document.getElementById('var-type').textContent = message.typeInfo;
-                document.getElementById('var-pos').textContent = `Line ${message.line}, Col ${message.character}`;
+                wordTitle.textContent = titleText;
 
-                const defSection = document.getElementById('definition-section');
-                if (message.definition) {
-                    const d = message.definition;
-                    document.getElementById('def-category').textContent    = d.category    ?? '—';
-                    document.getElementById('def-description').textContent = d.description ?? '—';
-                    document.getElementById('def-example').textContent     = d.example     ?? '—';
-                    document.getElementById('def-notes').textContent       = d.notes       ?? '—';
-                    document.getElementById('def-warning').textContent     = d.warning     ?? '—';
-                    defSection.style.display = 'block';
+                if (badgeText) {
+                    typeBadge.textContent = badgeText;
+                    typeBadge.style.display = 'inline-block';
                 } else {
-                    defSection.style.display = 'none';
+                    typeBadge.style.display = 'none';
+                }
+
+                if (message.mode === 'function' && d && d.header) {
+                    const prefixTemplate = uiTexts.headerPrefix || '{header}';
+                    funcHeader.textContent = prefixTemplate.replace('{header}', d.header);
+                    funcHeader.style.display = 'inline-block';
+                } else {
+                    funcHeader.style.display = 'none';
+                }
+
+                // 定義情報（値があるものだけ表示し、備考の開閉状態は引き継ぐ）
+                setBlockText('description-block', 'def-description', d?.description);
+                setBlockText('example-block', 'def-example', d?.example);
+                setBlockText('warning-block', 'def-warning', d?.warning);
+
+                const hasNotes = setBlockText('notes-block', 'def-notes', d?.notes);
+                if (hasNotes && notesBlock.open !== isNotesExpanded) {
+                    notesBlock.open = isNotesExpanded;
                 }
             }
         });

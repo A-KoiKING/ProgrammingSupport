@@ -1,0 +1,47 @@
+{
+    "webview": {
+        "unsavedWarningTitle": "⚠️ 保存されていないファイルがあります",
+        "unsavedWarningDescription": "実行する前に保存（Ctrl+S）しましょう：",
+        "errorHintTitle": "💡 エラーのヒント",
+        "emptyStateTitle": "コードにカーソルを置いてみよう",
+        "emptyStateDescription": "知りたい語句（例：int や printf、for）にカーソルを合わせると、やさしい説明と使い方がここに表示されます。",
+        "exampleLabel": "使い方（例）",
+        "warningTitle": "⚠️ 気をつけること",
+        "notesSummary": "もっとくわしく",
+        "headerPrefix": "要: {header}",
+        "fallbackTypeBadge": "データ型",
+        "fallbackFunctionBadge": "関数"
+    },
+    "labels": {
+        "untitledFile": "無題ファイル",
+        "commentWordFallback": "コメント内",
+        "commentType": "コメント",
+        "formatType": "書式指定子",
+        "escapeType": "エスケープシーケンス",
+        "headerType": "C標準ヘッダ",
+        "preprocessorType": "プリプロセッサ指令",
+        "controlType": "制御構文",
+        "standardFunctionType": "標準関数",
+        "mainFunctionType": "メイン関数",
+        "userFunctionType": "ユーザー定義関数",
+        "returnTypeSuffix": "（戻り値: {returnType}）"
+    },
+    "mainFunctionDefinition": {
+        "category": "メイン関数（エントリーポイント）",
+        "description": "Cプログラムが実行されるときに最初に呼び出される特別な関数です。プログラムの処理はここから始まります。",
+        "example": "int main(void) {\n    printf(\"Hello!\\n\");\n    return 0;\n}",
+        "notes": "正常終了時は慣例として return 0; で OS に 0 を返します。",
+        "warning": "1つのプログラムの中に main 関数は1つだけ定義できます。"
+    },
+    "errorHints": {
+        "missingPrototypeStatic": "{line}行目：関数 {name}() が宣言より前に呼び出されています。呼び出し元より前に関数を定義するか、プロトタイプ宣言を追加してください。",
+        "missingPrototypeDiagWithName": "{line}行目：関数 {name}() の宣言が見つかりません。プロトタイプ宣言や #include の不足、または関数定義の順序を確認してください。",
+        "missingPrototypeDiagGeneric": "{line}行目：呼び出している関数の宣言が見つかりません。プロトタイプ宣言や #include の不足、または関数定義の順序を確認してください。",
+        "missingReturnStatic": "{line}行目：関数 {name}() の戻り値型は {returnType} ですが、return 文が見つかりません。",
+        "missingReturnDiag": "{line}行目付近：戻り値を持つ関数で、値を返さずに終了する経路があります。return 文を忘れていませんか？",
+        "semicolonColonDiag": "{line}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？",
+        "semicolonMissingDiag": "{line}行目付近でエラーが出ています。この行、または「1つ前の行」の末尾にセミコロン（;）を忘れていませんか？",
+        "semicolonColonStatic": "{line}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？",
+        "semicolonMissingStatic": "{line}行目の末尾にセミコロン（;）がない可能性があります。"
+    }
+}

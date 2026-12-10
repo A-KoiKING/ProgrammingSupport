@@ -13,6 +13,48 @@ interface WordDefinition {
     header?: string;
 }
 
+interface UiTexts {
+    webview: {
+        unsavedWarningTitle: string;
+        unsavedWarningDescription: string;
+        errorHintTitle: string;
+        emptyStateTitle: string;
+        emptyStateDescription: string;
+        exampleLabel: string;
+        warningTitle: string;
+        notesSummary: string;
+        headerPrefix: string;
+        fallbackTypeBadge: string;
+        fallbackFunctionBadge: string;
+    };
+    labels: {
+        untitledFile: string;
+        commentWordFallback: string;
+        commentType: string;
+        formatType: string;
+        escapeType: string;
+        headerType: string;
+        preprocessorType: string;
+        controlType: string;
+        standardFunctionType: string;
+        mainFunctionType: string;
+        userFunctionType: string;
+        returnTypeSuffix: string;
+    };
+    mainFunctionDefinition: WordDefinition;
+    errorHints: {
+        missingPrototypeStatic: string;
+        missingPrototypeDiagWithName: string;
+        missingPrototypeDiagGeneric: string;
+        missingReturnStatic: string;
+        missingReturnDiag: string;
+        semicolonColonDiag: string;
+        semicolonMissingDiag: string;
+        semicolonColonStatic: string;
+        semicolonMissingStatic: string;
+    };
+}
+
 interface FunctionInfo {
     name: string;
     returnType: string;
@@ -86,6 +128,47 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
     private _headerDefinitions: Record<string, WordDefinition> = {};
     private _formatDefinitions: Record<string, WordDefinition> = {};
     private _formatDefinitionKeys = new Set<string>();
+    private _uiTexts: UiTexts = {
+        webview: {
+            unsavedWarningTitle: '',
+            unsavedWarningDescription: '',
+            errorHintTitle: '',
+            emptyStateTitle: '',
+            emptyStateDescription: '',
+            exampleLabel: '',
+            warningTitle: '',
+            notesSummary: '',
+            headerPrefix: '{header}',
+            fallbackTypeBadge: '',
+            fallbackFunctionBadge: ''
+        },
+        labels: {
+            untitledFile: '',
+            commentWordFallback: '',
+            commentType: '',
+            formatType: '',
+            escapeType: '',
+            headerType: '',
+            preprocessorType: '',
+            controlType: '',
+            standardFunctionType: '',
+            mainFunctionType: '',
+            userFunctionType: '',
+            returnTypeSuffix: ''
+        },
+        mainFunctionDefinition: {},
+        errorHints: {
+            missingPrototypeStatic: '',
+            missingPrototypeDiagWithName: '',
+            missingPrototypeDiagGeneric: '',
+            missingReturnStatic: '',
+            missingReturnDiag: '',
+            semicolonColonDiag: '',
+            semicolonMissingDiag: '',
+            semicolonColonStatic: '',
+            semicolonMissingStatic: ''
+        }
+    };
     private _updateRequestId = 0;
     private _lastUnsavedKey = '';
     private _semicolonHintsByUri = new Map<string, string[]>();
@@ -107,14 +190,6 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         'break', 'continue', 'goto', 'sizeof', 'do', 'typedef'
     ]);
 
-    private static readonly MAIN_FUNCTION_DEFINITION: WordDefinition = {
-        category: 'メイン関数（エントリーポイント）',
-        description: 'Cプログラムが実行されるときに最初に呼び出される特別な関数です。プログラムの処理はここから始まります。',
-        example: 'int main(void) {\n    printf("Hello!\\n");\n    return 0;\n}',
-        notes: '正常終了時は慣例として return 0; で OS に 0 を返します。',
-        warning: '1つのプログラムの中に main 関数は1つだけ定義できます。'
-    };
-
     constructor(private readonly _extensionUri: vscode.Uri) {
         this._loadDefinitions();
     }
@@ -126,6 +201,34 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         this._headerDefinitions = this._loadJsonDefinitions('c_headers.json');
         this._formatDefinitions = this._loadJsonDefinitions('c_format.json');
         this._formatDefinitionKeys = new Set(Object.keys(this._formatDefinitions));
+        this._uiTexts = this._loadUiTexts();
+    }
+
+    private _loadUiTexts(): UiTexts {
+        const jsonPath = path.join(this._extensionUri.fsPath, 'keywords', 'ui_texts.json');
+        if (!fs.existsSync(jsonPath)) {
+            console.warn('[ProgrammingSupport] ui_texts.json not found');
+            return this._uiTexts;
+        }
+        try {
+            const raw = fs.readFileSync(jsonPath, 'utf8');
+            const parsed = JSON.parse(raw) as Partial<UiTexts>;
+            return {
+                webview: { ...this._uiTexts.webview, ...(parsed.webview ?? {}) },
+                labels: { ...this._uiTexts.labels, ...(parsed.labels ?? {}) },
+                mainFunctionDefinition: parsed.mainFunctionDefinition ?? this._uiTexts.mainFunctionDefinition,
+                errorHints: { ...this._uiTexts.errorHints, ...(parsed.errorHints ?? {}) }
+            };
+        } catch (e) {
+            console.error('[ProgrammingSupport] ui_texts.json JSON parse error:', e);
+            return this._uiTexts;
+        }
+    }
+
+    private _formatTemplate(template: string, params: Record<string, string | number>): string {
+        return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+            Object.hasOwn(params, key) ? String(params[key]) : ''
+        );
     }
 
     private _loadJsonDefinitions(fileName: string): Record<string, WordDefinition> {
@@ -160,6 +263,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
 
         webviewView.webview.onDidReceiveMessage(async (message) => {
             if (message?.type === 'ready') {
+                this._sendUiTexts();
                 this.updateUnsavedFilesWarning(true);
                 if (vscode.window.activeTextEditor) {
                     await this.updateVariableInfo(vscode.window.activeTextEditor);
@@ -169,6 +273,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
 
         webviewView.onDidChangeVisibility(async () => {
             if (webviewView.visible) {
+                this._sendUiTexts();
                 this.updateUnsavedFilesWarning(true);
                 if (vscode.window.activeTextEditor) {
                     await this.updateVariableInfo(vscode.window.activeTextEditor);
@@ -183,10 +288,21 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             }
         });
 
+        this._sendUiTexts();
         this.updateUnsavedFilesWarning(true);
         if (vscode.window.activeTextEditor) {
             void this.updateVariableInfo(vscode.window.activeTextEditor);
         }
+    }
+
+    private _sendUiTexts(): void {
+        if (!this._view) {
+            return;
+        }
+        void this._view.webview.postMessage({
+            type: 'initTexts',
+            texts: this._uiTexts.webview
+        });
     }
 
     private _getUnsavedFileNames(): string[] {
@@ -198,7 +314,9 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             if (doc.uri.scheme !== 'file' && doc.uri.scheme !== 'untitled') {
                 continue;
             }
-            const name = doc.isUntitled ? (doc.fileName || '無題ファイル') : path.basename(doc.fileName);
+            const name = doc.isUntitled
+                ? (doc.fileName || this._uiTexts.labels.untitledFile)
+                : path.basename(doc.fileName);
             if (!names.includes(name)) {
                 names.push(name);
             }
@@ -287,8 +405,8 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
 
         if (commentInfo.isComment) {
             mode = 'comment';
-            word = commentInfo.text || 'コメント内';
-            typeInfo = 'コメント';
+            word = commentInfo.text || this._uiTexts.labels.commentWordFallback;
+            typeInfo = this._uiTexts.labels.commentType;
             definition = this._lookupDefinition(word, typeInfo);
         } else if (literalToken) {
             const formatDef = Object.hasOwn(this._formatDefinitions, literalToken.lookupKey)
@@ -296,7 +414,10 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 : undefined;
             mode = literalToken.kind;
             word = literalToken.raw;
-            typeInfo = formatDef?.category ?? (literalToken.kind === 'format' ? '書式指定子' : 'エスケープシーケンス');
+            typeInfo = formatDef?.category
+                ?? (literalToken.kind === 'format'
+                    ? this._uiTexts.labels.formatType
+                    : this._uiTexts.labels.escapeType);
             definition = formatDef ?? null;
         } else if (this._isIncludeDirectiveAtPosition(lineText, position)) {
             const headerName = this._extractIncludeHeaderAtPosition(lineText, position);
@@ -306,7 +427,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             if (headerDef && headerName) {
                 mode = 'header';
                 word = `<${headerName}>`;
-                typeInfo = headerDef.category ?? 'C標準ヘッダ';
+                typeInfo = headerDef.category ?? this._uiTexts.labels.headerType;
                 definition = headerDef;
             } else {
                 const includeDef = Object.hasOwn(this._controlDefinitions, '#include')
@@ -315,7 +436,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 if (includeDef) {
                     mode = 'preprocessor';
                     word = '#include';
-                    typeInfo = includeDef.category ?? 'プリプロセッサ指令';
+                    typeInfo = includeDef.category ?? this._uiTexts.labels.preprocessorType;
                     definition = includeDef;
                 }
             }
@@ -331,7 +452,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             } else if (Object.hasOwn(this._controlDefinitions, word)) {
                 mode = 'control';
                 const controlDef = this._controlDefinitions[word];
-                typeInfo = controlDef.category ?? '制御構文';
+                typeInfo = controlDef.category ?? this._uiTexts.labels.controlType;
                 definition = controlDef;
             } else {
                 const hoverData = await vscode.commands.executeCommand<vscode.Hover[]>(
@@ -377,16 +498,20 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
 
                 if (funcDef && (typeInfo === '関数' || typeInfo === '情報なし')) {
                     mode = 'function';
-                    typeInfo = '標準関数';
+                    typeInfo = this._uiTexts.labels.standardFunctionType;
                     definition = funcDef;
                 } else if (typeInfo === '関数' || userFuncInfo) {
                     mode = 'function';
-                    const retSuffix = userFuncInfo ? `（戻り値: ${userFuncInfo.returnType}）` : '';
+                    const retSuffix = userFuncInfo
+                        ? this._formatTemplate(this._uiTexts.labels.returnTypeSuffix, {
+                            returnType: userFuncInfo.returnType
+                        })
+                        : '';
                     if (word === 'main') {
-                        typeInfo = `メイン関数${retSuffix}`;
-                        definition = ProgrammingSupportViewProvider.MAIN_FUNCTION_DEFINITION;
+                        typeInfo = `${this._uiTexts.labels.mainFunctionType}${retSuffix}`;
+                        definition = this._uiTexts.mainFunctionDefinition;
                     } else {
-                        typeInfo = `ユーザー定義関数${retSuffix}`;
+                        typeInfo = `${this._uiTexts.labels.userFunctionType}${retSuffix}`;
                         definition = Object.hasOwn(this._variableDefinitions, '関数')
                             ? this._variableDefinitions['関数']
                             : null;
@@ -514,7 +639,10 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 if (lineIdx < info.declarationLine && !warnedFuncs.has(name)) {
                     warnedFuncs.add(name);
                     hints.push(
-                        `${lineIdx + 1}行目：関数 ${name}() が宣言より前に呼び出されています。呼び出し元より前に関数を定義するか、プロトタイプ宣言を追加してください。`
+                        this._formatTemplate(this._uiTexts.errorHints.missingPrototypeStatic, {
+                            line: lineIdx + 1,
+                            name
+                        })
                     );
                 }
             }
@@ -539,9 +667,15 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 }
                 if (!diagWarnedLines.has(lineIdx)) {
                     diagWarnedLines.add(lineIdx);
-                    const target = funcName ? `関数 ${funcName}() ` : '呼び出している関数';
                     hints.push(
-                        `${lineIdx + 1}行目：${target}の宣言が見つかりません。プロトタイプ宣言や #include の不足、または関数定義の順序を確認してください。`
+                        funcName
+                            ? this._formatTemplate(this._uiTexts.errorHints.missingPrototypeDiagWithName, {
+                                line: lineIdx + 1,
+                                name: funcName
+                            })
+                            : this._formatTemplate(this._uiTexts.errorHints.missingPrototypeDiagGeneric, {
+                                line: lineIdx + 1
+                            })
                     );
                 }
             }
@@ -567,7 +701,11 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             if (!isVoidReturn && !info.hasReturn) {
                 warnedLines.add(info.definitionLine);
                 hints.push(
-                    `${info.definitionLine + 1}行目：関数 ${info.name}() の戻り値型は ${info.returnType} ですが、return 文が見つかりません。`
+                    this._formatTemplate(this._uiTexts.errorHints.missingReturnStatic, {
+                        line: info.definitionLine + 1,
+                        name: info.name,
+                        returnType: info.returnType
+                    })
                 );
             }
         }
@@ -584,7 +722,9 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 if (!warnedLines.has(lineIdx)) {
                     warnedLines.add(lineIdx);
                     hints.push(
-                        `${lineIdx + 1}行目付近：戻り値を持つ関数で、値を返さずに終了する経路があります。return 文を忘れていませんか？`
+                        this._formatTemplate(this._uiTexts.errorHints.missingReturnDiag, {
+                            line: lineIdx + 1
+                        })
                     );
                 }
             }
@@ -619,9 +759,13 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                     document.lineAt(lineIdx).text
                 ).trim();
                 if (errorLineText.endsWith(':')) {
-                    return `${errorLine}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`;
+                    return this._formatTemplate(this._uiTexts.errorHints.semicolonColonDiag, {
+                        line: errorLine
+                    });
                 }
-                return `${errorLine}行目付近でエラーが出ています。この行、または「1つ前の行」の末尾にセミコロン（;）を忘れていませんか？`;
+                return this._formatTemplate(this._uiTexts.errorHints.semicolonMissingDiag, {
+                    line: errorLine
+                });
             });
         }
 
@@ -630,9 +774,17 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
         for (let i = 0; i < document.lineCount; i++) {
             const err = this._checkLineSemicolonError(document.lineAt(i).text, document, i);
             if (err === 'colon') {
-                hints.push(`${i + 1}行目の末尾がコロン（:）になっています。セミコロン（;）の間違いではありませんか？`);
+                hints.push(
+                    this._formatTemplate(this._uiTexts.errorHints.semicolonColonStatic, {
+                        line: i + 1
+                    })
+                );
             } else if (err === 'missing') {
-                hints.push(`${i + 1}行目の末尾にセミコロン（;）がない可能性があります。`);
+                hints.push(
+                    this._formatTemplate(this._uiTexts.errorHints.semicolonMissingStatic, {
+                        line: i + 1
+                    })
+                );
             }
         }
 
@@ -820,7 +972,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
                 .slice(scan.lineCommentStartInLine)
                 .replace(/^\/\/\s*/, '')
                 .trim();
-            return { isComment: true, text: text || 'コメント内' };
+            return { isComment: true, text: text || this._uiTexts.labels.commentWordFallback };
         }
 
         const start = scan.blockCommentStartInLine ?? 0;
@@ -836,7 +988,7 @@ class ProgrammingSupportViewProvider implements vscode.WebviewViewProvider {
             segment = segment.slice(0, endIdx);
         }
 
-        return { isComment: true, text: segment.trim() || 'コメント内' };
+        return { isComment: true, text: segment.trim() || this._uiTexts.labels.commentWordFallback };
     }
 
     private _isInsideBlockComment(document: vscode.TextDocument, position: vscode.Position): boolean {
