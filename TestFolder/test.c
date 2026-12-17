@@ -5,8 +5,8 @@ int main(void){
     double pi = 3.14;
     char letter = 'A';
 
-    if(letter == 'A'){
-        printf("Hello World!\n");
+    if(age >= 20){
+        printf("%d years old.\npi = %f \n", age, pi);
     }
     else{
         printf("Goodbye World!\n");
