@@ -8,6 +8,7 @@ dist/
 # テスト用の一時フォルダ
 .vscode-test/
 TestFolder/hoge
+TestFolder/a.out
 
 # ログファイル
 *.log
