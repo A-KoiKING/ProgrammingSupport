@@ -1,15 +1,16 @@
+// テストプログラム #include <stdio.h> int main void double char if printf %f \n else %c return
 #include <stdio.h>
 
 int main(void){
     int age = 20;
-    double pi = 3.14;
-    char letter = 'A';
+    double height = 1.68;
+    char state = 'A';
 
     if(age >= 20){
-        printf("%d years old.\npi = %f \n", age, pi);
+        printf("Height = %f\n", height);
     }
     else{
-        printf("Goodbye World!\n");
+        printf("Status %c\n", state);
     }
     
     return 0;
